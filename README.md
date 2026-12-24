@@ -1,0 +1,217 @@
+<p align="center">
+  <img src="assets/logo.png" width="96" height="96" alt="CPA QwenWork logo">
+</p>
+
+<h1 align="center">CPA QwenWork</h1>
+
+<p align="center">
+  把 <b>千问办公（QwenWork）</b> 接入 <a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a> 的原生插件
+</p>
+
+<p align="center">
+  <a href="https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases"><img src="https://img.shields.io/github/v/release/MrLiuGangQiang/cpa-qwenwork-plugin?label=release" alt="Release"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-0078d4" alt="macOS, Linux, Windows">
+  <img src="https://img.shields.io/badge/CLIProxyAPI-plugin-4f46e5" alt="CLIProxyAPI plugin">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+</p>
+
+<p align="center">
+  <a href="CHANGELOG.md">更新日志</a> ·
+  <a href="docs/ARCHITECTURE.md">架构说明</a> ·
+  <a href="NOTICE.md">来源说明</a>
+</p>
+
+千问办公没有公开的模型 API，也没有可以长期保存的厂商 Key：它通过 OAuth 登录，再按需换取 2 小时有效的 MaaS 临时票。本项目将这套链路实现为 CLIProxyAPI 原生插件，提供 OAuth 设备码登录、本机客户端登录态导入、14 个模型、流式与工具调用、图片输入、账号级额度查询和鉴权状态接口。
+
+> [!WARNING]
+> 本项目仅供学习与技术交流。请使用你自己有权使用的账号，并遵守千问办公的服务条款。项目与阿里、通义千问无隶属关系，使用后果由使用者自行承担。
+
+## 特性
+
+| 能力 | 说明 |
+| --- | --- |
+| `model_provider` | 14 个原生模型，默认 `qwenwork/` 前缀，兼容已有配置 |
+| `auth_provider` | OAuth 设备码登录（PKCE）+ 本机客户端登录态导入，支持多账号 |
+| `executor` | `chat-completions`：SSE 流式、工具调用、图片输入、思考标签过滤 |
+| `quota_provider` | 个人钱包额度、企业共享额度、重置时间与历史峰值进度 |
+| `management_api` | 鉴权状态接口 `/v0/management/cpa-qwenwork/api/state` + 静态图标 |
+
+Responses 与 Anthropic Messages 请求由 CLIProxyAPI 内核转换，插件实现 `chat-completions`。
+
+## 工作原理
+
+```text
+CPA 请求
+  └─ executor
+       ├─ 取凭据（OAuth 文件 / 本机客户端登录态）
+       ├─ POST /api/desktop-sessions   → 2 小时 sk-mm 票（按 token 缓存）
+       └─ POST {base_url}/v1/chat/completions
+            └─ SSE 回传 → host.stream.emit
+```
+
+插件只把 OAuth/设备令牌发送给千问办公网关和换票返回的 MaaS 地址，不向第三方转发凭据。
+
+## 安装
+
+### 通过 CPA 插件市场
+
+在 CLIProxyAPI 的插件市场搜索并安装 `CPA QwenWork`（插件 ID：`cpa-qwenwork`）。
+
+### 手动安装
+
+1. 从 [Releases](https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases) 下载对应平台的压缩包，例如：
+
+```text
+cpa-qwenwork_0.1.0_linux_amd64.zip
+```
+
+2. 解压得到平台动态库：
+
+- Linux：`cpa-qwenwork.so`
+- macOS：`cpa-qwenwork.dylib`
+- Windows：`cpa-qwenwork.dll`
+
+3. 放到 CPA 插件目录：
+
+```text
+<CPA 数据目录>/plugins/<goos>/<goarch>/cpa-qwenwork-v<版本>.<ext>
+```
+
+例如 Linux amd64：
+
+```text
+<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.1.0.so
+```
+
+4. 在 `config.yaml` 启用：
+
+```yaml
+plugins:
+  enabled: true
+  configs:
+    cpa-qwenwork:
+      enabled: true
+```
+
+5. 重启 CPA，或在插件页停用再启用。
+
+> 插件 ID 为 `cpa-qwenwork`；内部 provider ID 保持 `qwenwork`，以复用已有凭证、筛选标签和 `qwenwork/` 模型前缀。请不要同时启用 `qwork-oauth` 与本插件。
+
+## 配置
+
+| 字段 | 默认 | 说明 |
+| --- | --- | --- |
+| `auth_dir` | `%APPDATA%\QwenWorkCN` | 千问办公客户端登录态目录 |
+| `model_prefix` | `qwenwork` | 模型名前缀；留空则使用上游原始模型 ID |
+| `base_url` | 空 | 覆盖换票返回的 MaaS 地址，一般无需填写 |
+
+## 登录与授权
+
+### 从 CPA 登录（推荐，多账号）
+
+1. 打开插件卡片的「账号授权」→「添加账号」；
+2. 按 CPA 浏览器设置打开授权页，登录千问办公账号；
+3. 浏览器最后提示打开 `qwenwork-cn://` 时取消即可，不影响取票；
+4. CPA 自动轮询，并在 `oauth/` 目录生成 `qwenwork-<uid>.json`。
+
+每个账号对应一份凭证，可在「凭证文件」页停用或删除。
+
+### 导入本机客户端登录态
+
+仅 Windows 支持本机登录态导入。本机已登录千问办公时，新建 `oauth/qwenwork-local.json`：
+
+```json
+{
+  "type": "qwenwork",
+  "provider": "qwenwork",
+  "oauth_provider": "qwenwork",
+  "auth_kind": "local",
+  "account_id": "qwenwork-local",
+  "disabled": false,
+  "auth_dir": "C:\\Users\\<用户>\\AppData\\Roaming\\QwenWorkCN",
+  "name": "千问办公（本机登录）",
+  "display_name": "本机登录",
+  "key_source": "local"
+}
+```
+
+插件按请求读取本机客户端登录态并通过 DPAPI 解密，不复制登录文件，也不轮换 refresh token。客户端退出登录后该凭证失效。
+
+## 模型
+
+模型列表与凭证状态绑定：只有存在至少一个启用中的 QWork 凭证时才暴露模型；全部凭证停用或删除后，模型列表自动为空。
+
+| 模型 | 说明 |
+| --- | --- |
+| `qwenwork/flash` | 标准，极速全能，支持视觉 |
+| `qwenwork/pro` | 高级，性能均衡 |
+| `qwenwork/qwen4-max` | 旗舰，支持视觉 |
+| `qwenwork/qwen3.8-max-preview` | 全维旗舰 |
+| `qwenwork/qwen3.8-flash` | 轻量高频 |
+| `qwenwork/minimax-m3.1-flash` | 多模态办公 |
+| `qwenwork/glm-5.4` | 编程与多步骤 |
+| `qwenwork/ling-3.1-flash` | 长程推理 |
+| `qwenwork/deepseek-flash` | 视觉推理 |
+| `qwenwork/deepseek-v4-pro` | 深度推理 |
+| `qwenwork/glm-5.3` | 百万上下文 |
+| `qwenwork/glm-5.3-flash` | 轻量多模态 |
+| `qwenwork/kimi-k3.1-pro` | 长上下文 |
+| `qwenwork/step-5-preview` | 多模态 CLI |
+
+## 额度
+
+- **个人版**：读取 `account-context` 与 `wallets`，展示月度订阅积分、其他积分和每日积分。
+- **企业共享额度**：企业账号个人钱包通常为 `0`，插件会改用 `account-context.data.quota` 中的 `remaining`、`total`、`used` 和 `exceeded` 生成进度，不再误显示 `0.00 积分`。
+- **企业版容错**：即使 `/wallets` 请求失败，只要账户接口返回共享额度池，仍可正常显示。
+- **重置时间**：优先匹配活跃钱包有效期，其次使用套餐刷新/到期时间。
+
+## 管理接口
+
+插件不注册前端页面或菜单入口。账号、额度和模型状态通过以下鉴权接口提供，需要 CPA 管理密钥：
+
+```text
+/v0/management/cpa-qwenwork/api/state
+```
+
+静态图标资源：
+
+```text
+/v0/resource/plugins/cpa-qwenwork/icon.png
+```
+
+## 构建
+
+需要 Go 1.27+ 与 C 编译器（Linux/macOS：gcc/clang；Windows：MinGW-w64）。
+
+```bash
+# Linux
+CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.1.0" \
+  -o bin/cpa-qwenwork.so ./cmd/qwenwork-plugin
+
+# macOS
+CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.1.0" \
+  -o bin/cpa-qwenwork.dylib ./cmd/qwenwork-plugin
+
+# Windows
+CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.1.0" \
+  -o bin/cpa-qwenwork.dll ./cmd/qwenwork-plugin
+```
+
+推送 `v*` 标签会触发 Release 工作流，构建 macOS、Linux、Windows 的 amd64/arm64 动态库，并生成 `checksums.txt`。
+
+## 已知限制
+
+- 千问办公没有公开 API，上游限流或服务端改版可能导致请求失败；
+- 上游对免费账号按模型限流，批量调用需要控制频率；
+- MaaS 票有效期为 2 小时，插件自动换取并在 401/403 时重试一次；
+- 本机客户端登录态导入仅 Windows；
+- 非官方项目，服务端接口变化可能需要后续适配。
+
+## 来源与许可
+
+本项目基于 [wangxiaoshuai136/cpa-plugin-qwork-oauth](https://github.com/wangxiaoshuai136/cpa-plugin-qwork-oauth) 的 MIT 许可代码实现，新增独立品牌、`cpa-qwenwork` 插件 ID 与企业共享额度修复。来源和版权说明见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
+
+MIT © 2026 MrLiuGangQiang
