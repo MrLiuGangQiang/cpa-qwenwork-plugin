@@ -14,3 +14,9 @@ License.
 Enterprise quota behavior was cross-checked against ye4241/omc-qwenwork-oauth:
 
 - https://github.com/ye4241/omc-qwenwork-oauth
+
+Dynamic model discovery and COSY request signing were adapted from
+ye4241/omc-qwenwork-oauth, which is distributed under the MIT License. Its
+copyright notice is retained in `LICENSE`:
+
+- https://github.com/ye4241/omc-qwenwork-oauth

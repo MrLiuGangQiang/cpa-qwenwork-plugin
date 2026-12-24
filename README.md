@@ -21,7 +21,7 @@
   <a href="NOTICE.md">来源说明</a>
 </p>
 
-千问办公没有公开的模型 API，也没有可以长期保存的厂商 Key：它通过 OAuth 登录，再按需换取 2 小时有效的 MaaS 临时票。本项目将这套链路实现为 CLIProxyAPI 原生插件，提供 OAuth 设备码登录、本机客户端登录态导入、14 个模型、流式与工具调用、图片输入、账号级额度查询和鉴权状态接口。
+千问办公没有公开的模型 API，也没有可以长期保存的厂商 Key：它通过 OAuth 登录，再按需换取 2 小时有效的 MaaS 临时票。本项目将这套链路实现为 CLIProxyAPI 原生插件，提供 OAuth 设备码登录、本机客户端登录态导入、按账号动态发现模型（静态兜底）、流式与工具调用、图片输入、账号级额度查询和鉴权状态接口。
 
 > [!WARNING]
 > 本项目仅供学习与技术交流。请使用你自己有权使用的账号，并遵守千问办公的服务条款。项目与阿里、通义千问无隶属关系，使用后果由使用者自行承担。
@@ -30,7 +30,7 @@
 
 | 能力 | 说明 |
 | --- | --- |
-| `model_provider` | 14 个原生模型，默认 `qwenwork/` 前缀，兼容已有配置 |
+| `model_provider` | 按账号动态获取千问办公模型目录并缓存，失败时回退 14 个内置模型；默认 `qwenwork/` 前缀 |
 | `auth_provider` | OAuth 设备码登录（PKCE）+ 本机客户端登录态导入，支持多账号 |
 | `executor` | `chat-completions`：SSE 流式、工具调用、图片输入、思考标签过滤 |
 | `quota_provider` | 个人钱包额度、企业共享额度、重置时间与历史峰值进度 |
@@ -41,6 +41,12 @@ Responses 与 Anthropic Messages 请求由 CLIProxyAPI 内核转换，插件实�
 ## 工作原理
 
 ```text
+CPA 模型列表请求
+  └─ model.for_auth
+       ├─ GET {origin}/algo/api/v2/model/list?Encode=1   → COSY 签名
+       ├─ GET {origin}/api/desktop/chat-modes
+       └─ 合并并按账号缓存 → 接口失败时回退内置模型
+
 CPA 请求
   └─ executor
        ├─ 取凭据（OAuth 文件 / 本机客户端登录态）
@@ -141,6 +147,15 @@ plugins:
 
 模型列表与凭证状态绑定：只有存在至少一个启用中的 QWork 凭证时才暴露模型；全部凭证停用或删除后，模型列表自动为空。
 
+每个启用凭证会优先请求千问办公客户端模型目录：
+
+- `GET {origin}/algo/api/v2/model/list?Encode=1`：使用 OAuth token 生成 COSY 签名，获取当前账号开放的模型及 `max_input_tokens`、`is_vl`、`is_reasoning` 等元数据；
+- `GET {origin}/api/desktop/chat-modes`：补充桌面客户端的直连模型目录和新版显示名称；
+- 两个目录按模型 key 合并，每个账号缓存 15 分钟；`chat-modes` 不可用时使用 `model/list` 降级缓存 5 分钟；
+- 两个接口均不可用时，自动回退到下面 14 个内置模型。`model_prefix` 与 `excluded_models` 过滤对动态和静态模型同样生效。
+
+以下为**静态兜底模型**：
+
 | 模型 | 说明 |
 | --- | --- |
 | `qwenwork/flash` | 标准，极速全能，支持视觉 |
@@ -204,7 +219,7 @@ CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
 
 ## 已知限制
 
-- 千问办公没有公开 API，上游限流或服务端改版可能导致请求失败；
+- 千问办公没有公开 API，模型目录使用客户端内部接口；接口不可用时自动回退内置模型，但上游改版仍可能影响调用；
 - 上游对免费账号按模型限流，批量调用需要控制频率；
 - MaaS 票有效期为 2 小时，插件自动换取并在 401/403 时重试一次；
 - 本机客户端登录态导入仅 Windows；
@@ -212,6 +227,6 @@ CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
 
 ## 来源与许可
 
-本项目基于 [wangxiaoshuai136/cpa-plugin-qwork-oauth](https://github.com/wangxiaoshuai136/cpa-plugin-qwork-oauth) 的 MIT 许可代码实现，新增独立品牌、`cpa-qwenwork` 插件 ID 与企业共享额度修复。来源和版权说明见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
+本项目基于 [wangxiaoshuai136/cpa-plugin-qwork-oauth](https://github.com/wangxiaoshuai136/cpa-plugin-qwork-oauth) 的 MIT 许可代码实现，新增独立品牌、`cpa-qwenwork` 插件 ID、企业共享额度修复与动态模型发现；动态模型发现及 COSY 签名参考并适配自 [ye4241/omc-qwenwork-oauth](https://github.com/ye4241/omc-qwenwork-oauth)。来源和版权说明见 [NOTICE.md](NOTICE.md) 与 [LICENSE](LICENSE)。
 
 MIT © 2026 MrLiuGangQiang

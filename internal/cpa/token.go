@@ -39,6 +39,7 @@ type credentialFile struct {
 	RefreshExpiresAt string   `json:"refresh_token_expires_at"`
 	MachineID        string   `json:"machine_id"`
 	UID              string   `json:"uid"`
+	Email            string   `json:"email"`
 	Label            string   `json:"label"`
 	Name             string   `json:"name"`
 	DisplayName      string   `json:"display_name"`
@@ -54,6 +55,9 @@ type credential struct {
 	authDir      string
 	origin       string
 	machineID    string
+	uid          string
+	label        string
+	email        string
 	oauth        bool
 }
 
@@ -68,6 +72,9 @@ func credentialFromStorage(raw []byte, cfg PluginConfig) (*credential, error) {
 		authDir:      strings.TrimSpace(f.AuthDir),
 		origin:       strings.TrimRight(strings.TrimSpace(f.Origin), "/"),
 		machineID:    strings.TrimSpace(f.MachineID),
+		uid:          strings.TrimSpace(f.UID),
+		label:        firstNonEmpty(f.Label, f.DisplayName, f.Name, f.UID, f.AccountID),
+		email:        strings.TrimSpace(f.Email),
 		oauth:        f.AuthKind == "oauth",
 	}
 	if cred.authDir == "" {

@@ -127,7 +127,11 @@ func (p *Plugin) handlePanelState() (any, error) {
 			st.MonthlyShare, st.LongShare = walletRemaining(authID, wallets)
 		}
 	}
-	st.Models = len(StaticModels(strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/")))
+	modelDefsForPanel := modelDefs
+	if cred != nil {
+		modelDefsForPanel = p.discoverModelDefs(cred)
+	}
+	st.Models = len(buildModelInfos(modelDefsForPanel, strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/")))
 	body, _ := json.Marshal(st)
 	h := http.Header{}
 	h.Set("Content-Type", "application/json; charset=utf-8")

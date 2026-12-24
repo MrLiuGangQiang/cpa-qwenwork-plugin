@@ -45,7 +45,21 @@ Local State (DPAPI) → 32B AES key → auth-v2.dat (v10, AES-256-GCM) → JWT
 
 不复制文件、不刷新 refresh token，因此不会与客户端互相踢下线。
 
-## 4. 模型调用
+## 4. 模型发现与调用
+
+`model.for_auth` 会按启用凭证动态发现模型，并把结果缓存到插件内存：
+
+```
+model.for_auth
+  → credentialFromStorage(storage_json)
+  → GET {origin}/algo/api/v2/model/list?Encode=1  // COSY 签名，携带 uid/token
+  → GET {origin}/api/desktop/chat-modes           // Bearer token + 客户端版本头
+  → 按 key 合并目录（chat-modes 覆盖同 key 元数据）
+  → 按账号缓存 15 分钟（chat-modes 失败时降级缓存 5 分钟）
+  → 失败回退到 modelDefs 内置的 14 个静态模型
+```
+
+模型元数据会映射为宿主 `ModelInfo`（显示名、描述、上下文长度、输出上限、视觉/推理能力），并继续经过 `model_prefix` 和 `excluded_models` 过滤。执行阶段，静态模型直接放行；其他模型会先检查账号的动态目录，确认存在后才转发给上游。
 
 ```
 executor.request
@@ -97,6 +111,7 @@ cmd/qwenwork-plugin/main.go   C ABI 导出（init/call/free/shutdown）
 internal/cpa/plugin.go        注册与能力声明
 internal/cpa/auth.go          OAuth 设备码、解析、刷新
 internal/cpa/token.go         DPAPI 解密、换票、缓存
+internal/cpa/model_discovery.go 动态模型发现、COSY 签名与模型缓存
 internal/cpa/executor.go      chat-completions 执行与流式
 internal/cpa/quota.go         额度查询
 internal/cpa/panel.go         管理状态接口与图标路由

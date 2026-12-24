@@ -49,11 +49,20 @@ type Plugin struct {
 	cancel   context.CancelFunc
 	config   PluginConfig
 	hostCall HostCallFunc
+
+	modelMu    sync.Mutex
+	modelCache map[string]cachedModelCatalog
 }
 
 func NewPlugin(hostCall HostCallFunc) *Plugin {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Plugin{ctx: ctx, cancel: cancel, config: DefaultPluginConfig(), hostCall: hostCall}
+	return &Plugin{
+		ctx:        ctx,
+		cancel:     cancel,
+		config:     DefaultPluginConfig(),
+		hostCall:   hostCall,
+		modelCache: make(map[string]cachedModelCatalog),
+	}
 }
 
 func (p *Plugin) SetHostCall(fn HostCallFunc) {

@@ -83,7 +83,7 @@ func normalizeSSELineResponseModel(line []byte, model string) []byte {
 func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON []byte) (*http.Response, error) {
 	cfg := p.Config()
 	clean := CleanModelName(model, cfg.ModelPrefix)
-	if !IsKnownModel(clean, "") {
+	if strings.TrimSpace(clean) == "" {
 		return nil, pluginabi.NewError("model_not_found", "unknown qwenwork model: "+model, http.StatusNotFound)
 	}
 	if len(payload) == 0 {
@@ -102,6 +102,9 @@ func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON
 	cred, err := credentialFromStorage(storageJSON, cfg)
 	if err != nil {
 		return nil, pluginabi.NewError("auth_error", "千问办公凭据不可用: "+err.Error(), http.StatusUnauthorized)
+	}
+	if !IsKnownModel(clean, "") && !p.isDynamicModelKnown(cred, clean) {
+		return nil, pluginabi.NewError("model_not_found", "unknown qwenwork model: "+model, http.StatusNotFound)
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		sess, err := ensureSessionFor(cred)
