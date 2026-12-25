@@ -1,5 +1,15 @@
 # 更新日志
 
+## v0.3.0 - 2026-12-25
+
+- 新增独立账号控制面板 `/v0/resource/plugins/cpa-qwenwork/panel`（CPA 插件菜单名 `CPA QwenWork`），支持响应式布局与明暗主题。
+- 新增 `host.auth.list/get/save` 回调封装；控制面板支持账号概览、个人钱包与企业共享额度、Token 过期状态、启停账号、OAuth 登录、动态模型查看/刷新以及凭证导入导出。
+- 资源路由只返回静态 HTML/CSS/JS，不直接读取凭据或请求千问办公上游；所有动态数据通过需要 CPA 管理密钥的 `/v0/management/plugins/cpa-qwenwork/...` 接口获取。
+- 页面自动从 CPA 管理端 `cli-proxy-auth`、session/localStorage 或 URL 参数读取 Management Key，并支持手动验证与浏览器缓存。
+- 导入预览只显示脱敏字段；覆盖已有凭证时保留导入 JSON 未提供的禁用状态、排除模型、refresh token 等现有字段。
+- 新增 `dashboard`、`models`、`account/disabled`、`login/start`、`login/poll`、`transfer/preview`、`transfer/export`、`transfer/import` 管理接口，并保留旧 `/v0/management/cpa-qwenwork/api/state`。
+- 控制面板交互布局与管理密钥自动发现流程参考并适配自 `ygq-future/cpa-workbuddy`（MIT）。
+
 ## v0.2.0 - 2026-12-24
 
 - 模型列表改为按账号动态发现，合并 `/algo/api/v2/model/list` 与 `/api/desktop/chat-modes`，并读取上游提供的显示名称、上下文长度、输出上限、视觉与推理能力。

@@ -1,83 +1,156 @@
 package cpa
 
 import (
+	_ "embed"
 	"encoding/json"
 	"net/http"
-	"os"
-	"path/filepath"
+	"net/url"
 	"strings"
 
 	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginapi"
 )
 
-func resolveOAuthDir() string {
-	for _, c := range []string{"../oauth", "../../oauth", "oauth"} {
-		if st, err := os.Stat(c); err == nil && st.IsDir() {
-			return c
-		}
-	}
-	return "../oauth"
-}
+const (
+	managementBasePath = "/v0/management/plugins/cpa-qwenwork"
+	legacyStatePath    = "/v0/management/cpa-qwenwork/api/state"
+	panelResourcePath  = "/v0/resource/plugins/cpa-qwenwork/panel"
+	iconResourcePath   = "/v0/resource/plugins/cpa-qwenwork/icon.png"
+)
 
-func (p *Plugin) panelCredential() (*credential, *credentialFile, error) {
-	cfg := p.Config()
-	dir := resolveOAuthDir()
-	files, _ := filepath.Glob(filepath.Join(dir, "qwenwork-*.json"))
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			continue
-		}
-		var doc credentialFile
-		if err := json.Unmarshal(raw, &doc); err != nil {
-			continue
-		}
-		if doc.Disabled {
-			continue
-		}
-		cred, err := credentialFromStorage(raw, cfg)
-		if err == nil {
-			return cred, &doc, nil
-		}
-	}
-	cred, err := credentialFromStorage(nil, cfg)
-	if err != nil {
-		return nil, nil, err
-	}
-	return cred, &credentialFile{AuthKind: "local", AuthDir: cfg.AuthDir}, nil
+//go:embed assets/panel.html
+var panelHTML []byte
+
+type rpcManagementRequest struct {
+	pluginapi.ManagementRequest
+	HostCallbackID string `json:"host_callback_id,omitempty"`
 }
 
 func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
+	routes := []pluginapi.ManagementRoute{
+		{Method: http.MethodGet, Path: legacyStatePath, Description: "CPA QwenWork legacy account, quota and model state"},
+		{Method: http.MethodGet, Path: managementBasePath + "/dashboard", Description: "CPA QwenWork account dashboard"},
+		{Method: http.MethodGet, Path: managementBasePath + "/models", Description: "CPA QwenWork per-account models"},
+		{Method: http.MethodPost, Path: managementBasePath + "/account/disabled", Description: "Enable or disable a CPA QwenWork account"},
+		{Method: http.MethodPost, Path: managementBasePath + "/login/start", Description: "Start QwenWork OAuth device login"},
+		{Method: http.MethodGet, Path: managementBasePath + "/login/poll", Description: "Poll QwenWork OAuth device login"},
+		{Method: http.MethodPost, Path: managementBasePath + "/transfer/preview", Description: "Preview QwenWork credential import"},
+		{Method: http.MethodPost, Path: managementBasePath + "/transfer/export", Description: "Export selected QwenWork credentials"},
+		{Method: http.MethodPost, Path: managementBasePath + "/transfer/import", Description: "Import QwenWork credentials"},
+	}
 	return pluginapi.ManagementRegistrationResponse{
-		Routes: []pluginapi.ManagementRoute{
-			{Method: http.MethodGet, Path: "/v0/management/cpa-qwenwork/api/state", Description: "CPA QwenWork account, quota and model state"},
-		},
+		Routes: routes,
 		Resources: []pluginapi.ResourceRoute{
+			{Path: "/panel", Menu: "CPA QwenWork", Description: "千问办公账号、额度与模型控制面板"},
 			{Path: "/icon.png", Description: "CPA QwenWork icon"},
 		},
 	}, nil
 }
 
 func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
-	var req pluginapi.ManagementRequest
+	var req rpcManagementRequest
 	_ = json.Unmarshal(raw, &req)
-	path := strings.ToLower(req.Path)
-	if i := strings.IndexByte(path, '?'); i >= 0 {
-		path = path[:i]
+	method := strings.ToUpper(strings.TrimSpace(req.Method))
+	path, query := normalizeManagementPath(req.Path, req.Query)
+
+	switch {
+	case method == http.MethodGet && (path == panelResourcePath || path == "/panel"):
+		response := pluginapi.ManagementResponse{
+			StatusCode: http.StatusOK,
+			Headers:    http.Header{},
+			Body:       panelHTML,
+		}
+		response.Headers.Set("Content-Type", "text/html; charset=utf-8")
+		response.Headers.Set("Cache-Control", "no-store")
+		response.Headers.Set("X-Content-Type-Options", "nosniff")
+		response.Headers.Set("Referrer-Policy", "no-referrer")
+		response.Headers.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+		response.Headers.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+		return response, nil
+
+	case method == http.MethodGet && (path == iconResourcePath || path == "/icon.png"):
+		response := pluginapi.ManagementResponse{
+			StatusCode: http.StatusOK,
+			Headers:    http.Header{},
+			Body:       iconBytes(),
+		}
+		response.Headers.Set("Content-Type", "image/png")
+		response.Headers.Set("Cache-Control", "no-cache")
+		response.Headers.Set("X-Content-Type-Options", "nosniff")
+		return response, nil
+
+	case method == http.MethodGet && (path == legacyStatePath || path == "/api/state"):
+		return p.handlePanelStateResponse(), nil
+
+	case method == http.MethodGet && path == managementBasePath+"/dashboard":
+		return p.handleDashboard(query), nil
+
+	case method == http.MethodGet && path == managementBasePath+"/models":
+		return p.handleAccountModels(query), nil
+
+	case method == http.MethodPost && path == managementBasePath+"/account/disabled":
+		return p.handleAccountDisabled(req.Body), nil
+
+	case method == http.MethodPost && path == managementBasePath+"/login/start":
+		return p.handleLoginStart(), nil
+
+	case method == http.MethodGet && path == managementBasePath+"/login/poll":
+		return p.handleLoginPoll(query), nil
+
+	case method == http.MethodPost && path == managementBasePath+"/transfer/preview":
+		return p.handleTransferPreview(req.Body), nil
+
+	case method == http.MethodPost && path == managementBasePath+"/transfer/export":
+		return p.handleTransferExport(req.Body), nil
+
+	case method == http.MethodPost && path == managementBasePath+"/transfer/import":
+		return p.handleTransferImport(req.Body), nil
+
+	default:
+		return managementErrorResponse(http.StatusNotFound, "not found"), nil
 	}
-	if strings.HasSuffix(path, "/icon.png") {
-		h := http.Header{}
-		h.Set("Content-Type", "image/png")
-		h.Set("Cache-Control", "no-cache")
-		return pluginapi.ManagementResponse{StatusCode: http.StatusOK, Headers: h, Body: iconBytes()}, nil
+}
+
+func normalizeManagementPath(rawPath string, query url.Values) (string, url.Values) {
+	path := strings.TrimSpace(rawPath)
+	if index := strings.IndexByte(path, '?'); index >= 0 {
+		inline := path[index+1:]
+		path = path[:index]
+		if parsed, err := url.ParseQuery(inline); err == nil {
+			if query == nil {
+				query = parsed
+			} else {
+				merged := make(url.Values, len(query)+len(parsed))
+				for key, values := range parsed {
+					merged[key] = append([]string(nil), values...)
+				}
+				for key, values := range query {
+					merged[key] = append([]string(nil), values...)
+				}
+				query = merged
+			}
+		}
 	}
-	if strings.Contains(path, "/api/state") {
-		return p.handlePanelState()
+	if len(path) > 1 {
+		path = strings.TrimRight(path, "/")
 	}
-	h := http.Header{}
-	h.Set("Content-Type", "application/json; charset=utf-8")
-	h.Set("Cache-Control", "no-store")
-	return pluginapi.ManagementResponse{StatusCode: http.StatusNotFound, Headers: h, Body: []byte(`{"error":"not found"}`)}, nil
+	return path, query
+}
+
+func managementJSONResponse(status int, payload any) pluginapi.ManagementResponse {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		status = http.StatusInternalServerError
+		body = []byte(`{"error":"response encoding failed"}`)
+	}
+	headers := http.Header{}
+	headers.Set("Content-Type", "application/json; charset=utf-8")
+	headers.Set("Cache-Control", "no-store")
+	headers.Set("X-Content-Type-Options", "nosniff")
+	return pluginapi.ManagementResponse{StatusCode: status, Headers: headers, Body: body}
+}
+
+func managementErrorResponse(status int, message string) pluginapi.ManagementResponse {
+	return managementJSONResponse(status, map[string]any{"error": message})
 }
 
 type panelState struct {
@@ -97,44 +170,36 @@ type panelState struct {
 	Error        string   `json:"error,omitempty"`
 }
 
-func (p *Plugin) handlePanelState() (any, error) {
-	var st panelState
-	cred, doc, err := p.panelCredential()
+func (p *Plugin) handlePanelStateResponse() pluginapi.ManagementResponse {
+	response, err := p.buildDashboard(nil)
 	if err != nil {
-		st.Error = "凭据不可用: " + err.Error()
-	} else {
-		if doc != nil {
-			st.Account.Name = firstNonEmpty(doc.DisplayName, doc.Label, "—")
-			st.Account.ID = doc.AccountID
-			st.Account.Kind = doc.AuthKind
-			if st.Account.Kind == "" {
-				st.Account.Kind = "local"
+		return managementJSONResponse(http.StatusOK, panelState{
+			Models: len(StaticModels(strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/"))),
+			Error:  err.Error(),
+		})
+	}
+	var st panelState
+	st.Models = len(StaticModels(strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/")))
+	if len(response.Accounts) > 0 {
+		selected := &response.Accounts[0]
+		for index := range response.Accounts {
+			if !response.Accounts[index].Disabled {
+				selected = &response.Accounts[index]
+				break
 			}
 		}
-		acct, wallets, e := fetchQuotaData(p, cred)
-		if e != nil {
-			st.Error = e.Error()
-		} else {
-			st.Plan = acct.Data.Plan.Name
-			st.Quota = acct.Data.Quota.Remaining
-			st.Monthly = wallets.Data.MonthlyCredits.TotalBalance
-			st.Long = wallets.Data.LongtermCredits.TotalBalance
-			st.Daily = wallets.Data.DailyCredits.TotalBalance
-			authID := ""
-			if doc != nil {
-				authID = doc.AccountID
-			}
-			st.MonthlyShare, st.LongShare = walletRemaining(authID, wallets)
+		st.Account.Name = selected.Label
+		st.Account.ID = selected.AccountID
+		st.Account.Kind = selected.Kind
+		st.Plan = selected.Plan
+		st.Models = selected.Models
+		st.Error = selected.Error
+		if selected.Quota != nil {
+			st.Quota = selected.Quota.Remaining
+			st.Monthly = selected.Quota.Monthly
+			st.Long = selected.Quota.Longterm
+			st.Daily = selected.Quota.Daily
 		}
 	}
-	modelDefsForPanel := modelDefs
-	if cred != nil {
-		modelDefsForPanel = p.discoverModelDefs(cred)
-	}
-	st.Models = len(buildModelInfos(modelDefsForPanel, strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/")))
-	body, _ := json.Marshal(st)
-	h := http.Header{}
-	h.Set("Content-Type", "application/json; charset=utf-8")
-	h.Set("Cache-Control", "no-store")
-	return pluginapi.ManagementResponse{StatusCode: http.StatusOK, Headers: h, Body: body}, nil
+	return managementJSONResponse(http.StatusOK, st)
 }

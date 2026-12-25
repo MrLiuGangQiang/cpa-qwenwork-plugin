@@ -371,19 +371,51 @@ func cloneModelDefs(defs []modelDef) []modelDef {
 	return append([]modelDef(nil), defs...)
 }
 
+func (p *Plugin) cachedModelDefs(cred *credential) ([]modelDef, bool) {
+	if cred == nil || strings.TrimSpace(cred.token) == "" {
+		return nil, false
+	}
+	cacheKey := p.modelCacheKey(cred)
+	p.modelMu.Lock()
+	cached, ok := p.modelCache[cacheKey]
+	p.modelMu.Unlock()
+	if !ok || len(cached.defs) == 0 || !time.Now().Before(cached.expiresAt) {
+		return nil, false
+	}
+	return cloneModelDefs(cached.defs), true
+}
+
+func (p *Plugin) hasModelCatalogCache(cred *credential) bool {
+	if cred == nil || strings.TrimSpace(cred.token) == "" {
+		return false
+	}
+	p.modelMu.Lock()
+	cached, ok := p.modelCache[p.modelCacheKey(cred)]
+	p.modelMu.Unlock()
+	return ok && len(cached.defs) > 0
+}
+
+func (p *Plugin) invalidateModelCatalog(cred *credential) {
+	if cred == nil || strings.TrimSpace(cred.token) == "" {
+		return
+	}
+	p.modelMu.Lock()
+	delete(p.modelCache, p.modelCacheKey(cred))
+	p.modelMu.Unlock()
+}
+
 func (p *Plugin) discoverModelDefs(cred *credential) []modelDef {
 	if cred == nil || strings.TrimSpace(cred.token) == "" {
 		return cloneModelDefs(modelDefs)
 	}
+	if defs, ok := p.cachedModelDefs(cred); ok {
+		return defs
+	}
 
 	cacheKey := p.modelCacheKey(cred)
-	now := time.Now()
 	p.modelMu.Lock()
 	cached, hasCached := p.modelCache[cacheKey]
 	p.modelMu.Unlock()
-	if hasCached && len(cached.defs) > 0 && now.Before(cached.expiresAt) {
-		return cloneModelDefs(cached.defs)
-	}
 
 	p.ensureModelDiscoveryIdentity(cred)
 	defs, degraded, ok := p.fetchRemoteModelCatalog(cred)

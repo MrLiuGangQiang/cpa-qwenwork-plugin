@@ -13,7 +13,7 @@ import (
 
 const ProviderID = "qwenwork"
 
-var Version = "0.2.0"
+var Version = "0.3.0"
 
 type HostCallFunc func(method string, payload []byte) ([]byte, error)
 
@@ -52,6 +52,8 @@ type Plugin struct {
 
 	modelMu    sync.Mutex
 	modelCache map[string]cachedModelCatalog
+
+	accountOpMu sync.Mutex
 }
 
 func NewPlugin(hostCall HostCallFunc) *Plugin {

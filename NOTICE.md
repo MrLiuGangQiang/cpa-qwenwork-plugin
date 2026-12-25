@@ -20,3 +20,10 @@ ye4241/omc-qwenwork-oauth, which is distributed under the MIT License. Its
 copyright notice is retained in `LICENSE`:
 
 - https://github.com/ye4241/omc-qwenwork-oauth
+
+The independent account control panel layout, management API UI flow, and CPA
+management-key discovery logic were adapted from ygq-future/cpa-workbuddy, which
+is distributed under the MIT License. Its copyright notice is retained in
+`LICENSE`:
+
+- https://github.com/ygq-future/cpa-workbuddy
