@@ -1,5 +1,13 @@
 # 更新日志
 
+## v0.3.4 - 2026-12-27
+
+- 精简 `internal/pluginabi` 与 `internal/pluginapi`：仅保留本插件实际使用的 ABI 方法常量与 RPC 类型，删除宿主完整协议副本中未引用的类型、常量及注释。
+- 删除未使用的 `unsupportedLogin`、`HostCallbackID` 字段，以及旧版摘要接口中从未赋值的 `monthlyShare` / `longtermShare` 字段。
+- 清理面板中未引用的 CSS 规则与变量、SVG 图标、JS 函数（`fmtDate`、`hasStoredOwnKey`）和常量，界面样式与交互保持不变。
+- 插件图标改为通过 `assets/assets.go` 直接嵌入 `assets/icon.png`，删除 base64 副本 `internal/cpa/icon.go` 及未被引用的重复图片 `assets/icon-512.png`。
+- 删除过时的 Windows C 调试程序 `tools/abitest.c` 并整理 `.gitignore`。
+
 ## v0.3.3 - 2026-12-27
 
 - 将 CPA 侧栏的插件菜单项名称改为 `QwenWork`；插件名称、插件 ID、插件市场条目与 `Metadata.Name` 仍保持 `CPA QwenWork` / `cpa-qwenwork` 不变。
