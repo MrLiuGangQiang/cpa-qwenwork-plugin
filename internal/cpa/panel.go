@@ -27,10 +27,10 @@ type rpcManagementRequest struct {
 
 func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 	routes := []pluginapi.ManagementRoute{
-		{Method: http.MethodGet, Path: legacyStatePath, Description: "QwenWork legacy account, quota and model state"},
-		{Method: http.MethodGet, Path: managementBasePath + "/dashboard", Description: "QwenWork account dashboard"},
-		{Method: http.MethodGet, Path: managementBasePath + "/models", Description: "QwenWork per-account models"},
-		{Method: http.MethodPost, Path: managementBasePath + "/account/disabled", Description: "Enable or disable a QwenWork account"},
+		{Method: http.MethodGet, Path: legacyStatePath, Description: "CPA QwenWork legacy account, quota and model state"},
+		{Method: http.MethodGet, Path: managementBasePath + "/dashboard", Description: "CPA QwenWork account dashboard"},
+		{Method: http.MethodGet, Path: managementBasePath + "/models", Description: "CPA QwenWork per-account models"},
+		{Method: http.MethodPost, Path: managementBasePath + "/account/disabled", Description: "Enable or disable a CPA QwenWork account"},
 		{Method: http.MethodPost, Path: managementBasePath + "/login/start", Description: "Start QwenWork OAuth device login"},
 		{Method: http.MethodGet, Path: managementBasePath + "/login/poll", Description: "Poll QwenWork OAuth device login"},
 		{Method: http.MethodPost, Path: managementBasePath + "/transfer/preview", Description: "Preview QwenWork credential import"},
@@ -40,8 +40,8 @@ func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 	return pluginapi.ManagementRegistrationResponse{
 		Routes: routes,
 		Resources: []pluginapi.ResourceRoute{
-			{Path: "/panel", Menu: "QwenWork", Description: "千问办公账号、额度与模型控制面板"},
-			{Path: "/icon.png", Description: "QwenWork icon"},
+			{Path: "/panel", Menu: "CPA QwenWork", Description: "千问办公账号、额度与模型控制面板"},
+			{Path: "/icon.png", Description: "CPA QwenWork icon"},
 		},
 	}, nil
 }

@@ -90,7 +90,7 @@ executor.request
 
 ### 6.1 静态浏览器资源
 
-- `/v0/resource/plugins/cpa-qwenwork/panel`：独立控制面板（菜单名 `QwenWork`），返回嵌入二进制的静态 HTML/CSS/JS，并设置 `no-store`、`nosniff`、`Referrer-Policy`、`CSP` 与 `Permissions-Policy`；
+- `/v0/resource/plugins/cpa-qwenwork/panel`：独立控制面板（菜单名 `CPA QwenWork`），返回嵌入二进制的静态 HTML/CSS/JS，并设置 `no-store`、`nosniff`、`Referrer-Policy`、`CSP` 与 `Permissions-Policy`；
 - `/v0/resource/plugins/cpa-qwenwork/icon.png`：128×128 圆角图标。
 
 资源路由不经过管理鉴权，因此严格不调用 `host.auth.*`、不读取凭据、不请求千问办公上游，也不把任何动态账号数据写入 HTML。页面脚本自动从同源 CPA 管理端的 `cli-proxy-auth`、session/localStorage 或 URL 参数读取 Management Key，再通过鉴权管理 API 获取数据。

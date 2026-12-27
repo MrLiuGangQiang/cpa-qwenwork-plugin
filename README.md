@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo.png" width="96" height="96" alt="QwenWork logo">
+  <img src="assets/logo.png" width="96" height="96" alt="CPA QwenWork logo">
 </p>
 
-<h1 align="center">QwenWork</h1>
+<h1 align="center">CPA QwenWork</h1>
 
 <p align="center">
   把 <b>千问办公（QwenWork）</b> 接入 <a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a> 的原生插件
@@ -61,14 +61,14 @@ CPA 请求
 
 ### 通过 CPA 插件市场
 
-在 CLIProxyAPI 的插件市场搜索并安装 `QwenWork`（插件 ID：`cpa-qwenwork`）。
+在 CLIProxyAPI 的插件市场搜索并安装 `CPA QwenWork`（插件 ID：`cpa-qwenwork`）。
 
 ### 手动安装
 
 1. 从 [Releases](https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases) 下载对应平台的压缩包，例如：
 
 ```text
-cpa-qwenwork_0.3.1_linux_amd64.zip
+cpa-qwenwork_0.3.2_linux_amd64.zip
 ```
 
 2. 解压得到平台动态库：
@@ -86,7 +86,7 @@ cpa-qwenwork_0.3.1_linux_amd64.zip
 例如 Linux amd64：
 
 ```text
-<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.1.so
+<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.2.so
 ```
 
 4. 在 `config.yaml` 启用：
@@ -105,7 +105,7 @@ plugins:
 
 ## 独立控制面板
 
-安装并启用插件后，在 CLIProxyAPI 管理端的插件菜单中打开 **QwenWork**，即可进入独立账号控制面板：
+安装并启用插件后，在 CLIProxyAPI 管理端的插件菜单中打开 **CPA QwenWork**，即可进入 **QwenWork 控制面板**：
 
 - 查看每个账号的启用状态、套餐、Token 过期状态、个人钱包或企业共享额度；
 - 通过 OAuth 设备码登录添加账号，支持多账号管理；
@@ -200,7 +200,7 @@ plugins:
 
 | 资源 | 说明 |
 | --- | --- |
-| `/v0/resource/plugins/cpa-qwenwork/panel` | 独立控制面板，菜单名 `QwenWork` |
+| `/v0/resource/plugins/cpa-qwenwork/panel` | 独立控制面板，菜单名 `CPA QwenWork` |
 | `/v0/resource/plugins/cpa-qwenwork/icon.png` | 插件静态图标 |
 
 以下管理接口均需要 CPA 管理密钥（`Authorization: Bearer <key>` 或 `X-Management-Key`）：
@@ -224,17 +224,17 @@ plugins:
 ```bash
 # Linux
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.1" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.2" \
   -o bin/cpa-qwenwork.so ./cmd/qwenwork-plugin
 
 # macOS
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.1" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.2" \
   -o bin/cpa-qwenwork.dylib ./cmd/qwenwork-plugin
 
 # Windows
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.1" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.2" \
   -o bin/cpa-qwenwork.dll ./cmd/qwenwork-plugin
 ```
 

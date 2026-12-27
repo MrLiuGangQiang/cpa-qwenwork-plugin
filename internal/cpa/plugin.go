@@ -13,7 +13,7 @@ import (
 
 const ProviderID = "qwenwork"
 
-var Version = "0.3.1"
+var Version = "0.3.2"
 
 type HostCallFunc func(method string, payload []byte) ([]byte, error)
 
@@ -173,7 +173,7 @@ func (p *Plugin) handleRegister(raw []byte) (any, error) {
 	return rpcRegistration{
 		SchemaVersion: pluginabi.SchemaVersion,
 		Metadata: pluginapi.Metadata{
-			Name:             "QwenWork",
+			Name:             "CPA QwenWork",
 			Version:          Version,
 			Author:           "MrLiuGangQiang",
 			GitHubRepository: "https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin",

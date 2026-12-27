@@ -1,15 +1,20 @@
 # 更新日志
 
+## v0.3.2 - 2026-12-27
+
+- 恢复插件名称、CPA 侧栏菜单名称和文档中的 `CPA QwenWork`；插件 ID 保持 `cpa-qwenwork` 不变。
+- 仅保留独立控制面板页面标题为 `QwenWork 控制面板`，WorkBuddy 风格布局与账号卡片精简保持不变。
+
 ## v0.3.1 - 2026-12-27
 
-- 插件与独立控制面板统一更名为 `QwenWork`，插件 ID 保持 `cpa-qwenwork` 不变。
+- 控制面板页面标题改为 `QwenWork`；该版本同时误改了插件名称，已在 v0.3.2 恢复。
 - 控制面板界面按 WorkBuddy 风格重构：统一概览遥测条、紧凑工作台工具栏、状态圆点与卡片式账号列表。
 - 移除概览卡片左侧装饰线，以及账号卡片中的 Account ID、UID、凭证文件、认证索引等技术字段，仅保留账号名称、类型、套餐、额度与模型状态。
 - 保留 OAuth 登录、启停账号、个人钱包/企业共享额度、动态模型查看/刷新和凭证导入导出功能。
 
 ## v0.3.0 - 2026-12-25
 
-- 新增独立账号控制面板 `/v0/resource/plugins/cpa-qwenwork/panel`（CPA 插件菜单名 `QwenWork`），支持响应式布局与明暗主题。
+- 新增独立账号控制面板 `/v0/resource/plugins/cpa-qwenwork/panel`（CPA 插件菜单名 `CPA QwenWork`），支持响应式布局与明暗主题。
 - 新增 `host.auth.list/get/save` 回调封装；控制面板支持账号概览、个人钱包与企业共享额度、Token 过期状态、启停账号、OAuth 登录、动态模型查看/刷新以及凭证导入导出。
 - 资源路由只返回静态 HTML/CSS/JS，不直接读取凭据或请求千问办公上游；所有动态数据通过需要 CPA 管理密钥的 `/v0/management/plugins/cpa-qwenwork/...` 接口获取。
 - 页面自动从 CPA 管理端 `cli-proxy-auth`、session/localStorage 或 URL 参数读取 Management Key，并支持手动验证与浏览器缓存。
