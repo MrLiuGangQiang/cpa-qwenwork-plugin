@@ -141,7 +141,8 @@ internal/cpa/panel.go         管理/资源路由注册与分发
 internal/cpa/account_panel.go 账号、额度、模型、登录与导入导出管理接口
 internal/cpa/host_auth.go     host.auth.* 回调封装、文件名校验与导入规范化
 internal/cpa/assets/panel.html 嵌入的静态控制面板页面
-internal/pluginabi            宿主 ABI 常量
-internal/pluginapi            宿主 RPC 类型
+assets/assets.go              嵌入插件图标（面板与插件元数据 Logo 共用）
+internal/pluginabi            本插件使用的宿主 ABI 常量
+internal/pluginapi            本插件使用的宿主 RPC 类型子集
 ```
 

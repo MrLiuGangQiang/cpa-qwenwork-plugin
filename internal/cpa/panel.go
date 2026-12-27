@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/assets"
 	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginapi"
 )
 
@@ -19,11 +20,6 @@ const (
 
 //go:embed assets/panel.html
 var panelHTML []byte
-
-type rpcManagementRequest struct {
-	pluginapi.ManagementRequest
-	HostCallbackID string `json:"host_callback_id,omitempty"`
-}
 
 func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 	routes := []pluginapi.ManagementRoute{
@@ -47,7 +43,7 @@ func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 }
 
 func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
-	var req rpcManagementRequest
+	var req pluginapi.ManagementRequest
 	_ = json.Unmarshal(raw, &req)
 	method := strings.ToUpper(strings.TrimSpace(req.Method))
 	path, query := normalizeManagementPath(req.Path, req.Query)
@@ -71,7 +67,7 @@ func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
 		response := pluginapi.ManagementResponse{
 			StatusCode: http.StatusOK,
 			Headers:    http.Header{},
-			Body:       iconBytes(),
+			Body:       assets.Icon,
 		}
 		response.Headers.Set("Content-Type", "image/png")
 		response.Headers.Set("Cache-Control", "no-cache")
@@ -159,15 +155,13 @@ type panelState struct {
 		ID   string `json:"id"`
 		Kind string `json:"kind"`
 	} `json:"account"`
-	Plan         string   `json:"plan"`
-	Quota        *float64 `json:"quota"`
-	Monthly      *float64 `json:"monthly"`
-	MonthlyShare *float64 `json:"monthlyShare"`
-	Long         *float64 `json:"longterm"`
-	LongShare    *float64 `json:"longtermShare"`
-	Daily        *float64 `json:"daily"`
-	Models       int      `json:"models"`
-	Error        string   `json:"error,omitempty"`
+	Plan    string   `json:"plan"`
+	Quota   *float64 `json:"quota"`
+	Monthly *float64 `json:"monthly"`
+	Long    *float64 `json:"longterm"`
+	Daily   *float64 `json:"daily"`
+	Models  int      `json:"models"`
+	Error   string   `json:"error,omitempty"`
 }
 
 func (p *Plugin) handlePanelStateResponse() pluginapi.ManagementResponse {

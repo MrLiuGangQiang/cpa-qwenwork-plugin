@@ -1,7 +1,6 @@
 package cpa
 
 import (
-	"context"
 	"encoding/json"
 	"io"
 	"os"
@@ -45,5 +44,4 @@ func TestLiveTicketAndChat(t *testing.T) {
 	if err := json.Unmarshal(body, &out); err != nil || len(out.Choices) == 0 {
 		t.Fatalf("bad response: %v", err)
 	}
-	_ = context.Background()
 }

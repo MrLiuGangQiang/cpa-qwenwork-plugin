@@ -696,10 +696,7 @@ func buildCosyHeaders(targetURL string, cred *credential, body string, ts int64)
 	if err != nil {
 		return nil, err
 	}
-	signPath := parsed.Path
-	if strings.HasPrefix(signPath, "/algo") {
-		signPath = strings.TrimPrefix(signPath, "/algo")
-	}
+	signPath := strings.TrimPrefix(parsed.Path, "/algo")
 	tsStr := strconv.FormatInt(ts, 10)
 	sigSum := md5.Sum([]byte(payloadB64 + "\n" + wrappedKey + "\n" + tsStr + "\n" + body + "\n" + signPath))
 

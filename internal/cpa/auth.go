@@ -310,10 +310,6 @@ func (p *Plugin) handleAuthRefresh(raw []byte) (any, error) {
 	return pluginapi.AuthRefreshResponse{Auth: auth, NextRefreshAfter: next}, nil
 }
 
-func unsupportedLogin() error {
-	return pluginabi.NewError("unsupported", "不支持的登录方式", http.StatusBadRequest)
-}
-
 func fetchUserIdentity(token string) (uid, label string) {
 	req, err := http.NewRequest(http.MethodGet, defaultOrigin+"/api/v1/adapter/user/account-context?include=user,plan,quota", nil)
 	if err != nil {

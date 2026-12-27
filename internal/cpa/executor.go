@@ -21,8 +21,7 @@ var (
 
 type rpcExecutorRequest struct {
 	pluginapi.ExecutorRequest
-	StreamID       string `json:"stream_id,omitempty"`
-	HostCallbackID string `json:"host_callback_id,omitempty"`
+	StreamID string `json:"stream_id,omitempty"`
 }
 
 type rpcExecutorStreamResponse struct {
