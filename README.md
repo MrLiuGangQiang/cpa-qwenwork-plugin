@@ -68,7 +68,7 @@ CPA 请求
 1. 从 [Releases](https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases) 下载对应平台的压缩包，例如：
 
 ```text
-cpa-qwenwork_0.3.4_linux_amd64.zip
+cpa-qwenwork_0.3.5_linux_amd64.zip
 ```
 
 2. 解压得到平台动态库：
@@ -86,7 +86,7 @@ cpa-qwenwork_0.3.4_linux_amd64.zip
 例如 Linux amd64：
 
 ```text
-<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.4.so
+<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.5.so
 ```
 
 4. 在 `config.yaml` 启用：
@@ -189,10 +189,10 @@ plugins:
 
 ## 额度
 
-- **个人版**：读取 `account-context` 与 `wallets`，展示月度订阅积分、其他积分和每日积分。
-- **企业共享额度**：企业账号个人钱包通常为 `0`，插件会改用 `account-context.data.quota` 中的 `remaining`、`total`、`used` 和 `exceeded` 生成进度，不再误显示 `0.00 积分`。
-- **企业版容错**：即使 `/wallets` 请求失败，只要账户接口返回共享额度池，仍可正常显示。
-- **重置时间**：优先匹配活跃钱包有效期，其次使用套餐刷新/到期时间。
+- **个人版**：读取 `account-context` 与 `wallets`，展示月度订阅积分、其他积分和每日积分，并从 `active_wallets.wallets[]` 的 `valid_to` 读取各桶到期/重置时间；单个钱包余额不等于桶总额时会按多个钱包组合匹配。
+- **个人版时间回退**：每日积分缺少匹配钱包时显示北京时间次日 0 点；其他积分无法匹配时不显示到期时间；分页截断或过期的钱包不参与推断。
+- **企业共享额度**：企业账号个人钱包通常为 `0`，插件会改用 `account-context.data.quota` 中的 `remaining`、`total`、`used` 和 `exceeded` 生成进度，不再误显示 `0.00 积分`，并显示 `enterprise/quota` 返回的下次重置时间。
+- **企业版容错**：即使 `/wallets` 或企业配额设置接口失败，只要账户接口返回共享额度池，仍可正常显示，重置时间回退到套餐刷新/到期时间或下月 1 日。
 
 ## 管理面板与接口
 
@@ -224,17 +224,17 @@ plugins:
 ```bash
 # Linux
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.4" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.5" \
   -o bin/cpa-qwenwork.so ./cmd/qwenwork-plugin
 
 # macOS
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.4" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.5" \
   -o bin/cpa-qwenwork.dylib ./cmd/qwenwork-plugin
 
 # Windows
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.4" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.5" \
   -o bin/cpa-qwenwork.dll ./cmd/qwenwork-plugin
 ```
 
