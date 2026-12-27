@@ -562,7 +562,7 @@
     .meter-meta { display: inline-flex; align-items: baseline; gap: 6px; flex-shrink: 0; color: var(--text-2); font: 500 11.5px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
     .meter-pct { color: var(--text); font-weight: 650; }
     .meter-track { width: 100%; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
-    .meter-fill { height: 100%; border-radius: 999px; transition: width 420ms var(--ease), background-color 220ms ease; }
+    .meter-fill { display: block; height: 100%; border-radius: 999px; transition: width 420ms var(--ease), background-color 220ms ease; }
     .meter-fill-healthy { background: var(--accent); }
     .meter-fill-warning { background: var(--warning); }
     .meter-fill-danger { background: var(--danger); }
@@ -1910,7 +1910,7 @@
         labelRow.appendChild(meta);
 
         const track = elem("div", "meter-track");
-        const fill = elem("span", "meter-fill " + (pct <= 10 ? "meter-fill-danger" : (pct <= 30 ? "meter-fill-warning" : "meter-fill-healthy")));
+        const fill = elem("div", "meter-fill " + (pct <= 10 ? "meter-fill-danger" : (pct <= 30 ? "meter-fill-warning" : "meter-fill-healthy")));
         fill.style.width = pct.toFixed(1) + "%";
         track.appendChild(fill);
 

@@ -4,6 +4,7 @@
 
 - 将 CPA 侧栏的插件菜单项名称改为 `QwenWork`；插件名称、插件 ID、插件市场条目与 `Metadata.Name` 仍保持 `CPA QwenWork` / `cpa-qwenwork` 不变。
 - 控制面板页面标题继续保持 `QwenWork 控制面板`，WorkBuddy 风格布局和账号卡片精简保持不变。
+- 修复企业共享额度进度条填充层未显示的问题。
 
 ## v0.3.2 - 2026-12-27
 
