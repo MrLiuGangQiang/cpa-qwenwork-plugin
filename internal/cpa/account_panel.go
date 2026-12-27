@@ -22,6 +22,11 @@ type accountQuotaSummary struct {
 	Daily     *float64 `json:"daily,omitempty"`
 	Monthly   *float64 `json:"monthly,omitempty"`
 	Longterm  *float64 `json:"longterm,omitempty"`
+
+	DailyExpiresAt    string `json:"daily_expires_at,omitempty"`
+	MonthlyResetAt    string `json:"monthly_reset_at,omitempty"`
+	LongtermExpiresAt string `json:"longterm_expires_at,omitempty"`
+	NextResetAt       string `json:"next_reset_at,omitempty"`
 }
 
 type dashboardAccount struct {
@@ -195,16 +200,28 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 		return account
 	}
 	account.Plan = strings.TrimSpace(acct.Data.Plan.Name)
-	account.Quota = &accountQuotaSummary{
+	now := time.Now()
+	shared := hasSharedAccountQuota(acct, wallets)
+	summary := &accountQuotaSummary{
 		Remaining: acct.Data.Quota.Remaining,
 		Total:     acct.Data.Quota.Total,
 		Used:      acct.Data.Quota.Used,
 		Exceeded:  acct.Data.Quota.Exceeded,
-		Shared:    hasSharedAccountQuota(acct, wallets),
+		Shared:    shared,
 		Daily:     wallets.Data.DailyCredits.TotalBalance,
 		Monthly:   wallets.Data.MonthlyCredits.TotalBalance,
 		Longterm:  wallets.Data.LongtermCredits.TotalBalance,
 	}
+	if shared {
+		summary.NextResetAt = p.fetchEnterpriseResetAt(cred)
+		if summary.NextResetAt == "" {
+			summary.NextResetAt = resolveMonthlyResetTime(acct, wallets, now)
+		}
+	} else {
+		summary.DailyExpiresAt, summary.LongtermExpiresAt = personalBucketResetTimes(wallets, now)
+		summary.MonthlyResetAt = resolveMonthlyResetTime(acct, wallets, now)
+	}
+	account.Quota = summary
 	return account
 }
 

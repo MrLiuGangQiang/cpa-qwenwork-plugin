@@ -545,11 +545,13 @@
     .meter-fill-danger { background: var(--danger); }
     .meter-sub-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; color: var(--text-3); font: 500 11px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
     .meter-sub-soon { color: var(--warning); font-weight: 600; }
+    .meter-expiry { white-space: nowrap; }
     .quota-idle-strip { border: 1px dashed var(--border); border-radius: 10px; padding: 12px 10px; text-align: center; color: var(--text-3); font: 500 11.5px/1.5 var(--font-mono); }
     .wallet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .wallet-cell { min-width: 0; padding: 8px 9px; border-radius: 10px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--border) 72%, transparent); }
     .wallet-label { color: var(--text-3); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wallet-value { margin-top: 2px; font: 650 13px/1.25 var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .wallet-expiry { margin-top: 2px; color: var(--text-3); font: 500 10px/1.35 var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
     .card-footer {
       display: flex;
@@ -1131,6 +1133,13 @@
       if (!value) return null;
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function fmtQuotaTime(value) {
+      const date = parseDate(value);
+      if (!date) return "";
+      const pad = (n) => String(n).padStart(2, "0");
+      return pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
     }
 
     function fmtCredits(value) {
@@ -1874,7 +1883,9 @@
         } else {
           left.textContent = "剩余 " + pct.toFixed(0) + "%";
         }
-        subRow.append(left, badge(exhausted ? "已超限" : "共享池", exhausted ? "danger" : "info"));
+        const resetAt = fmtQuotaTime(quota.next_reset_at);
+        if (resetAt) subRow.append(elem("span", "meter-expiry", "下次重置 " + resetAt));
+        subRow.append(badge(exhausted ? "已超限" : "共享池", exhausted ? "danger" : "info"));
         row.append(labelRow, track, subRow);
         box.appendChild(row);
         return box;
@@ -1888,9 +1899,19 @@
       box.appendChild(head);
 
       const wallets = elem("div", "wallet-grid");
-      [["月度订阅", quota.monthly], ["其他积分", quota.longterm], ["每日积分", quota.daily]].forEach(([label, value]) => {
+      [
+        ["月度订阅", quota.monthly, quota.monthly_reset_at, "重置"],
+        ["其他积分", quota.longterm, quota.longterm_expires_at, "到期"],
+        ["每日积分", quota.daily, quota.daily_expires_at, "到期"]
+      ].forEach(([label, value, at, verb]) => {
         const cell = elem("div", "wallet-cell");
         cell.append(elem("div", "wallet-label", label), elem("div", "wallet-value", fmtCredits(value)));
+        const expiry = fmtQuotaTime(at);
+        if (expiry) {
+          const expiryNode = elem("div", "wallet-expiry", verb + " " + expiry);
+          expiryNode.title = verb + " " + at;
+          cell.appendChild(expiryNode);
+        }
         wallets.appendChild(cell);
       });
       box.appendChild(wallets);

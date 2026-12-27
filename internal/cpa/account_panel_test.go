@@ -157,6 +157,7 @@ func managementCall(t *testing.T, plugin *Plugin, method, path string, query url
 }
 
 func TestDashboardUsesHostCallbacksAndQuota(t *testing.T) {
+	resetAt := time.Now().Add(12 * 24 * time.Hour).In(time.FixedZone("CST", 8*3600)).Truncate(time.Second).Format(time.RFC3339)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -164,6 +165,8 @@ func TestDashboardUsesHostCallbacksAndQuota(t *testing.T) {
 			fmt.Fprint(w, `{"data":{"plan":{"name":"专业版"},"quota":{"remaining":80,"total":100,"used":20,"exceeded":false}}}`)
 		case "/api/v1/adapter/user/wallets":
 			fmt.Fprint(w, `{"data":{"daily_credits":{"total_balance":0},"monthly_credits":{"total_balance":0},"longterm_credits":{"total_balance":0}}}`)
+		case "/api/v1/adapter/biz/settings/enterprise/quota":
+			fmt.Fprintf(w, `{"code":"ok","data":{"next_used_reset_at":%q}}`, resetAt)
 		default:
 			http.NotFound(w, r)
 		}
@@ -199,6 +202,9 @@ func TestDashboardUsesHostCallbacksAndQuota(t *testing.T) {
 	if account.Plan != "专业版" || account.Quota == nil || !account.Quota.Shared || account.Quota.Remaining == nil || *account.Quota.Remaining != 80 || account.Quota.Total == nil || *account.Quota.Total != 100 {
 		t.Fatalf("dashboard quota = %#v", account.Quota)
 	}
+	if account.Quota.NextResetAt != resetAt {
+		t.Fatalf("dashboard enterprise reset = %q, want %q", account.Quota.NextResetAt, resetAt)
+	}
 	if account.Models != len(modelDefs) || account.ModelsSource != "fallback" || account.Error != "" {
 		t.Fatalf("dashboard model state = %#v", account)
 	}
@@ -210,6 +216,58 @@ func TestDashboardUsesHostCallbacksAndQuota(t *testing.T) {
 	missing := managementCall(t, plugin, http.MethodGet, managementBasePath+"/dashboard", url.Values{"auth_index": {"missing"}}, nil)
 	if missing.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing account status = %d body=%s", missing.StatusCode, missing.Body)
+	}
+}
+
+func TestDashboardPersonalQuotaExpiries(t *testing.T) {
+	cstZone := time.FixedZone("CST", 8*3600)
+	now := time.Now().In(cstZone).Truncate(time.Second)
+	dailyExpiresAt := now.Add(20 * time.Hour).Format(time.RFC3339)
+	monthlyFirstExpiresAt := now.Add(15 * 24 * time.Hour).Format(time.RFC3339)
+	monthlySecondExpiresAt := now.Add(28 * 24 * time.Hour).Format(time.RFC3339)
+	longtermExpiresAt := now.Add(90 * 24 * time.Hour).Format(time.RFC3339)
+	planRefreshAt := now.Add(35 * 24 * time.Hour).Format(time.RFC3339)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/v1/adapter/user/account-context":
+			fmt.Fprintf(w, `{"data":{"plan":{"name":"个人专业版","next_refresh_date":%q},"quota":{"remaining":919.9989,"total":null,"used":null}}}`, planRefreshAt)
+		case "/api/v1/adapter/user/wallets":
+			fmt.Fprintf(w, `{"data":{"active_wallets":{"wallets":[{"balance":20,"valid_to":%q},{"balance":99.9989,"valid_to":%q},{"balance":500,"valid_to":%q},{"balance":300,"valid_to":%q}],"total":4},"daily_credits":{"total_balance":20},"monthly_credits":{"total_balance":599.9989},"longterm_credits":{"total_balance":300}}}`,
+				dailyExpiresAt, monthlyFirstExpiresAt, monthlySecondExpiresAt, longtermExpiresAt)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	entry := pluginapi.HostAuthFileEntry{AuthIndex: "idx-personal", ID: "qwenwork-personal", Name: "qwenwork-personal.json", Type: ProviderID, Provider: ProviderID}
+	doc := fmt.Sprintf(`{"type":"qwenwork","provider":"qwenwork","oauth_provider":"qwenwork","auth_kind":"oauth","account_id":"qwenwork-personal","token":"tok-personal","uid":"uid-personal","display_name":"个人账号","origin":%q}`, server.URL)
+	host := newFakeAccountHost([]pluginapi.HostAuthFileEntry{entry}, map[string]string{"idx-personal": doc}, map[string]string{"idx-personal": "qwenwork-personal.json"})
+	plugin := NewPlugin(host.call)
+	defer plugin.cancel()
+
+	response := managementCall(t, plugin, http.MethodGet, managementBasePath+"/dashboard", nil, nil)
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("dashboard status = %d body=%s", response.StatusCode, response.Body)
+	}
+	var dashboard dashboardResponse
+	if err := json.Unmarshal(response.Body, &dashboard); err != nil {
+		t.Fatalf("decode dashboard: %v", err)
+	}
+	if len(dashboard.Accounts) != 1 {
+		t.Fatalf("dashboard accounts = %#v", dashboard.Accounts)
+	}
+	quota := dashboard.Accounts[0].Quota
+	if quota == nil || quota.Shared {
+		t.Fatalf("personal quota = %#v", quota)
+	}
+	if quota.Daily == nil || *quota.Daily != 20 || quota.Monthly == nil || *quota.Monthly != 599.9989 || quota.Longterm == nil || *quota.Longterm != 300 {
+		t.Fatalf("personal quota balances = %#v", quota)
+	}
+	if quota.DailyExpiresAt != dailyExpiresAt || quota.MonthlyResetAt != monthlyFirstExpiresAt || quota.LongtermExpiresAt != longtermExpiresAt || quota.NextResetAt != "" {
+		t.Fatalf("personal quota expiries = %#v", quota)
 	}
 }
 

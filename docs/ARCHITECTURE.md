@@ -82,9 +82,11 @@ executor.request
 | 可用总额和总额度 | `/api/v1/adapter/user/account-context?include=quota` | 分别取 `quota.remaining` 和 `quota.total`，缺失的值留空 |
 | 每月订阅积分和其他积分 | `/api/v1/adapter/user/wallets` | `monthly_credits` 是每月订阅积分，`longterm_credits` 对应客户端的“其他积分”。两档各自相对本机观察峰值的余额比例作为额度桶的 `remainingFraction` 返回，月度未消耗时保持 100% |
 | 每日额度 | `/api/v1/adapter/user/wallets` | 单独显示余额 |
+| 个人钱包到期/重置时间 | `/api/v1/adapter/user/wallets` | 读取 `active_wallets.wallets[]` 的 `balance` 与 `valid_to`，按各桶余额匹配活跃钱包并取最早 `valid_to`；先尝试单钱包精确匹配，再支持多钱包组合求和。分页截断（`total` 大于当前列表长度）、已过期或 `valid_to` 无效的钱包不参与推断 |
 | 企业共享额度 | `/api/v1/adapter/user/account-context?include=quota` | 个人钱包均为零或钱包接口失败时，使用 `quota.remaining/total/used/exceeded` 生成共享额度桶；`exceeded=true` 时剩余比例归零 |
+| 企业下次重置时间 | `/api/v1/adapter/biz/settings/enterprise/quota` | 读取 `next_used_reset_at`（兼容 `data` 包裹与 `nextUsedResetAt`），仅采用晚于当前时间的值；失败或缺失时回退 `plan.next_refresh_date` / `plan.next_due_date` / 下月 1 日。请求为 best-effort，超时 8 秒 |
 
-个人免费版 `quota.total/used` 为 `null`，各档上限不可用。个人付费版使用钱包余额；企业版共享额度池与个人钱包不会重复累加。
+个人免费版 `quota.total/used` 为 `null`，各档上限不可用。个人付费版使用钱包余额；企业版共享额度池与个人钱包不会重复累加。每日积分缺少匹配钱包时回退到北京时间次日 0 点；其他积分无法匹配时保持到期时间留空，不虚构日期。
 
 ## 6. 管理面板与管理接口
 

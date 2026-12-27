@@ -1,6 +1,7 @@
 package cpa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -44,6 +46,7 @@ type walletsResponse struct {
 	Data struct {
 		ActiveWallets struct {
 			Wallets []activeWallet `json:"wallets"`
+			Total   int            `json:"total"`
 		} `json:"active_wallets"`
 		DailyCredits    walletBalance `json:"daily_credits"`
 		LongtermCredits walletBalance `json:"longterm_credits"`
@@ -51,8 +54,30 @@ type walletsResponse struct {
 	} `json:"data"`
 }
 
+type enterpriseQuotaPayload struct {
+	NextUsedResetAt      string `json:"next_used_reset_at"`
+	NextUsedResetAtCamel string `json:"nextUsedResetAt"`
+}
+
+type enterpriseQuotaResponse struct {
+	Data *enterpriseQuotaPayload `json:"data"`
+	enterpriseQuotaPayload
+}
+
+func (r enterpriseQuotaResponse) resetAt() string {
+	raw := strings.TrimSpace(firstNonEmpty(r.NextUsedResetAt, r.NextUsedResetAtCamel))
+	if r.Data != nil {
+		raw = strings.TrimSpace(firstNonEmpty(r.Data.NextUsedResetAt, r.Data.NextUsedResetAtCamel, raw))
+	}
+	return raw
+}
+
 func fetchJSON(p *Plugin, cred *credential, url string, out any) error {
-	req, err := http.NewRequestWithContext(p.ctx, http.MethodGet, url, nil)
+	return fetchJSONWithContext(p.ctx, cred, url, out)
+}
+
+func fetchJSONWithContext(ctx context.Context, cred *credential, url string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
@@ -83,6 +108,29 @@ func fetchQuotaData(p *Plugin, cred *credential) (accountContext, walletsRespons
 		return acct, walletsResponse{}, nil
 	}
 	return acct, wallets, nil
+}
+
+// fetchEnterpriseResetAt queries the enterprise quota settings endpoint for the
+// next used-credit reset time. It is best-effort: failures return "".
+func (p *Plugin) fetchEnterpriseResetAt(cred *credential) string {
+	if p == nil || cred == nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(p.ctx, 8*time.Second)
+	defer cancel()
+	var out enterpriseQuotaResponse
+	if err := fetchJSONWithContext(ctx, cred, cred.origin+"/api/v1/adapter/biz/settings/enterprise/quota", &out); err != nil {
+		return ""
+	}
+	raw := out.resetAt()
+	if raw == "" {
+		return ""
+	}
+	t, ok := parseQuotaTime(raw, time.FixedZone("CST", 8*3600))
+	if !ok || !t.After(time.Now()) {
+		return ""
+	}
+	return t.Format(time.RFC3339)
 }
 
 func (p *Plugin) handleQuotaIdentifier() (any, error) {
@@ -116,7 +164,7 @@ func (p *Plugin) handleQuotaFetch(raw []byte) (any, error) {
 	}
 	var groups []pluginapi.QuotaGroup
 	if hasSharedAccountQuota(acct, wallets) {
-		groups = sharedAccountQuotaGroups(acct, wallets)
+		groups = sharedAccountQuotaGroups(acct, wallets, p.fetchEnterpriseResetAt(cred))
 	} else {
 		groups = quotaGroups(req.AuthID, acct, wallets)
 	}
@@ -160,6 +208,125 @@ func parseQuotaTime(raw string, cstZone *time.Location) (time.Time, bool) {
 	return time.Time{}, false
 }
 
+const walletBalanceTolerance = 0.01
+
+type liveWallet struct {
+	balance float64
+	validTo time.Time
+}
+
+func liveWallets(wallets walletsResponse, now time.Time, cstZone *time.Location) []liveWallet {
+	active := wallets.Data.ActiveWallets
+	// active_wallets is paginated. Do not infer bucket expiry from a partial list.
+	if active.Total > 0 && len(active.Wallets) < active.Total {
+		return nil
+	}
+	live := make([]liveWallet, 0, len(active.Wallets))
+	for _, w := range active.Wallets {
+		if w.Balance == nil || math.IsNaN(*w.Balance) || math.IsInf(*w.Balance, 0) || *w.Balance <= 0 {
+			continue
+		}
+		t, ok := parseQuotaTime(w.ValidTo, cstZone)
+		if !ok || !t.After(now.Add(-time.Minute)) {
+			continue
+		}
+		live = append(live, liveWallet{balance: *w.Balance, validTo: t})
+	}
+	return live
+}
+
+// walletValidToForBalance returns the earliest valid_to among active wallets
+// whose balances add up to the requested bucket total. A bucket can combine
+// multiple wallets (for example, a free monthly grant plus paid monthly
+// credits), so exact single-wallet matches are tried first, then a bounded
+// meet-in-the-middle subset search.
+func walletValidToForBalance(wallets walletsResponse, balance float64, now time.Time, cstZone *time.Location) (time.Time, bool) {
+	if balance <= 0 {
+		return time.Time{}, false
+	}
+	entries := liveWallets(wallets, now, cstZone)
+	if len(entries) == 0 {
+		return time.Time{}, false
+	}
+
+	var single time.Time
+	for _, w := range entries {
+		if math.Abs(w.balance-balance) >= walletBalanceTolerance {
+			continue
+		}
+		if single.IsZero() || w.validTo.Before(single) {
+			single = w.validTo
+		}
+	}
+	if !single.IsZero() {
+		return single, true
+	}
+	return walletSubsetExpiry(entries, balance)
+}
+
+func walletSubsetExpiry(entries []liveWallet, target float64) (time.Time, bool) {
+	if len(entries) == 0 || len(entries) > 24 {
+		return time.Time{}, false
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		return entries[i].validTo.Before(entries[j].validTo)
+	})
+
+	type subset struct {
+		sum      float64
+		earliest int
+	}
+	enumerate := func(start, end int) []subset {
+		result := make([]subset, 0, 1<<(end-start))
+		result = append(result, subset{earliest: -1})
+		for index := start; index < end; index++ {
+			base := len(result)
+			for i := 0; i < base; i++ {
+				prev := result[i]
+				earliest := index
+				if prev.earliest >= 0 && prev.earliest < earliest {
+					earliest = prev.earliest
+				}
+				result = append(result, subset{sum: prev.sum + entries[index].balance, earliest: earliest})
+			}
+		}
+		return result
+	}
+
+	split := len(entries) / 2
+	left := enumerate(0, split)
+	right := enumerate(split, len(entries))
+	sort.Slice(right, func(i, j int) bool {
+		return right[i].sum < right[j].sum
+	})
+
+	low := target - walletBalanceTolerance
+	high := target + walletBalanceTolerance
+	best := len(entries)
+	for _, l := range left {
+		start := sort.Search(len(right), func(i int) bool {
+			return right[i].sum >= low-l.sum
+		})
+		for i := start; i < len(right) && right[i].sum <= high-l.sum; i++ {
+			r := right[i]
+			if l.earliest < 0 && r.earliest < 0 {
+				continue
+			}
+			earliest := l.earliest
+			if earliest < 0 || (r.earliest >= 0 && r.earliest < earliest) {
+				earliest = r.earliest
+			}
+			if earliest < best {
+				best = earliest
+			}
+		}
+	}
+	if best == len(entries) {
+		return time.Time{}, false
+	}
+	return entries[best].validTo, true
+}
+
 func resolveMonthlyResetTime(acct accountContext, wallets walletsResponse, now time.Time) string {
 	cstZone := time.FixedZone("CST", 8*3600)
 	nowCST := now.In(cstZone)
@@ -167,22 +334,7 @@ func resolveMonthlyResetTime(acct accountContext, wallets walletsResponse, now t
 	if wallets.Data.MonthlyCredits.TotalBalance != nil {
 		monthlyBal = *wallets.Data.MonthlyCredits.TotalBalance
 	}
-
-	var matched time.Time
-	var earliest time.Time
-	for _, w := range wallets.Data.ActiveWallets.Wallets {
-		t, ok := parseQuotaTime(w.ValidTo, cstZone)
-		if !ok || !t.After(nowCST.Add(-time.Minute)) {
-			continue
-		}
-		if w.Balance != nil && math.Abs(*w.Balance-monthlyBal) < 0.01 && (matched.IsZero() || t.Before(matched)) {
-			matched = t
-		}
-		if earliest.IsZero() || t.Before(earliest) {
-			earliest = t
-		}
-	}
-	if !matched.IsZero() {
+	if matched, ok := walletValidToForBalance(wallets, monthlyBal, nowCST, cstZone); ok {
 		return matched.Format(time.RFC3339)
 	}
 	for _, ptr := range []*string{acct.Data.Plan.NextRefreshDate, acct.Data.Plan.NextDueDate} {
@@ -193,10 +345,36 @@ func resolveMonthlyResetTime(acct accountContext, wallets walletsResponse, now t
 			return t.Format(time.RFC3339)
 		}
 	}
+	var earliest time.Time
+	for _, w := range liveWallets(wallets, nowCST, cstZone) {
+		if earliest.IsZero() || w.validTo.Before(earliest) {
+			earliest = w.validTo
+		}
+	}
 	if !earliest.IsZero() && earliest.Sub(nowCST) <= 45*24*time.Hour {
 		return earliest.Format(time.RFC3339)
 	}
 	return time.Date(nowCST.Year(), nowCST.Month()+1, 1, 0, 0, 0, 0, cstZone).Format(time.RFC3339)
+}
+
+// personalBucketResetTimes derives the daily and long-term bucket expiry times
+// from the active wallet details. An empty string means the time is unknown.
+func personalBucketResetTimes(wallets walletsResponse, now time.Time) (daily, longterm string) {
+	cstZone := time.FixedZone("CST", 8*3600)
+	nowCST := now.In(cstZone)
+	if balance := wallets.Data.DailyCredits.TotalBalance; balance != nil && *balance > 0 {
+		expires := time.Date(nowCST.Year(), nowCST.Month(), nowCST.Day()+1, 0, 0, 0, 0, cstZone)
+		if matched, ok := walletValidToForBalance(wallets, *balance, nowCST, cstZone); ok {
+			expires = matched
+		}
+		daily = expires.Format(time.RFC3339)
+	}
+	if balance := wallets.Data.LongtermCredits.TotalBalance; balance != nil && *balance > 0 {
+		if matched, ok := walletValidToForBalance(wallets, *balance, nowCST, cstZone); ok {
+			longterm = matched.Format(time.RFC3339)
+		}
+	}
+	return daily, longterm
 }
 
 func walletRemaining(authID string, wallets walletsResponse) (monthly, other *float64) {
@@ -232,7 +410,7 @@ func hasSharedAccountQuota(acct accountContext, wallets walletsResponse) bool {
 		!hasPositiveWalletBalance(balances.LongtermCredits)
 }
 
-func sharedAccountQuotaGroups(acct accountContext, wallets walletsResponse) []pluginapi.QuotaGroup {
+func sharedAccountQuotaGroups(acct accountContext, wallets walletsResponse, resetTime string) []pluginapi.QuotaGroup {
 	remaining := math.Max(0, *acct.Data.Quota.Remaining)
 	total := *acct.Data.Quota.Total
 	remainingFraction := fraction(remaining, total)
@@ -243,10 +421,13 @@ func sharedAccountQuotaGroups(acct accountContext, wallets walletsResponse) []pl
 	if used := acct.Data.Quota.Used; used != nil {
 		description = fmt.Sprintf("企业共享余额 %.2f 积分 · 总额 %.2f · 个人已用 %.2f", remaining, total, *used)
 	}
+	if strings.TrimSpace(resetTime) == "" {
+		resetTime = resolveMonthlyResetTime(acct, wallets, time.Now())
+	}
 	return []pluginapi.QuotaGroup{{Buckets: []pluginapi.QuotaBucket{{
 		Window:            "月度订阅积分",
 		RemainingFraction: remainingFraction,
-		ResetTime:         resolveMonthlyResetTime(acct, wallets, time.Now()),
+		ResetTime:         resetTime,
 		Description:       description,
 	}}}}
 }
@@ -258,6 +439,7 @@ func quotaGroups(authID string, acct accountContext, wallets walletsResponse) []
 	}
 	cstZone := time.FixedZone("CST", 8*3600)
 	now := time.Now().In(cstZone)
+	dailyReset, longtermReset := personalBucketResetTimes(wallets, now)
 	var buckets []pluginapi.QuotaBucket
 
 	if dailyBalance := wallets.Data.DailyCredits.TotalBalance; dailyBalance != nil && *dailyBalance > 0 {
@@ -266,11 +448,10 @@ func quotaGroups(authID string, acct accountContext, wallets walletsResponse) []
 		dailyValue := fraction(*dailyBalance, dailyPeak)
 		raw, _ := json.MarshalIndent(baseline, "", "  ")
 		_ = os.WriteFile(baselinePath(), raw, 0o644)
-		nextDay := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, cstZone)
 		buckets = append(buckets, pluginapi.QuotaBucket{
 			Window:            "每日积分",
 			RemainingFraction: dailyValue,
-			ResetTime:         nextDay.Format(time.RFC3339),
+			ResetTime:         dailyReset,
 			Description:       fmt.Sprintf("余额 %.2f 积分 · 剩余约 %.0f%%", *dailyBalance, dailyValue*100),
 		})
 	}
@@ -288,6 +469,7 @@ func quotaGroups(authID string, acct accountContext, wallets walletsResponse) []
 		buckets = append(buckets, pluginapi.QuotaBucket{
 			Window:            "其他积分",
 			RemainingFraction: *otherRemaining,
+			ResetTime:         longtermReset,
 			Description:       fmt.Sprintf("余额 %.2f 积分 · 剩余约 %.0f%%", *otherBalance, *otherRemaining*100),
 		})
 	}
