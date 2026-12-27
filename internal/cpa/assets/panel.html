@@ -5,42 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="google" content="notranslate">
   <meta name="color-scheme" content="light dark">
-  <title>CPA QwenWork 控制面板</title>
+  <title>QwenWork 控制面板</title>
   <style>
     :root {
       color-scheme: light;
-      --bg: #f4f2ec;
-      --bg-pattern: radial-gradient(circle at 1px 1px, rgba(78, 72, 62, .075) .7px, transparent 0);
-      --surface: #fffdf8;
-      --surface-2: #f8f5ee;
-      --surface-3: #efebe2;
-      --surface-hover: #fbf9f4;
+      --bg: #f1efe9;
+      --bg-glow: rgba(255, 255, 255, .86);
+      --bg-pattern: radial-gradient(circle at 1px 1px, rgba(62, 57, 49, .045) .7px, transparent 0);
+      --surface: #fffdf9;
+      --surface-2: #f8f6f1;
+      --surface-3: #efede7;
+      --surface-hover: #fbf9f5;
       --floating: #fffefa;
       --overlay: rgba(32, 29, 24, .44);
-      --border: #e4dfd5;
-      --border-strong: #d1cabe;
-      --text: #28241f;
-      --text-2: #686158;
-      --text-3: #9a9287;
-      --text-4: #bcb5aa;
-      --accent: #18a468;
-      --accent-strong: #0e8956;
-      --accent-soft: rgba(24, 164, 104, .10);
-      --accent-line: rgba(24, 164, 104, .30);
+      --border: #e3e1db;
+      --border-strong: #d4d0c8;
+      --text: #2d2a26;
+      --text-2: #6d6760;
+      --text-3: #9e978e;
+      --text-4: #c2bcb4;
+      --accent: #10b981;
+      --accent-strong: #0d9668;
+      --accent-soft: rgba(16, 185, 129, .11);
+      --accent-line: rgba(16, 185, 129, .30);
       --accent-contrast: #ffffff;
-      --success: #11875a;
-      --success-soft: rgba(17, 135, 90, .11);
-      --warning: #bd7a13;
-      --warning-soft: rgba(189, 122, 19, .12);
-      --danger: #c94f40;
-      --danger-soft: rgba(201, 79, 64, .11);
+      --success: #0f9f6e;
+      --success-soft: rgba(16, 185, 129, .11);
+      --warning: #c37b12;
+      --warning-soft: rgba(217, 119, 6, .11);
+      --danger: #c65746;
+      --danger-soft: rgba(198, 87, 70, .11);
       --info: #3974cf;
       --info-soft: rgba(57, 116, 207, .11);
       --purple: #7657c5;
       --purple-soft: rgba(118, 87, 197, .11);
-      --shadow-xs: 0 1px 2px rgba(34, 29, 21, .05);
-      --shadow-sm: 0 3px 12px rgba(34, 29, 21, .055);
-      --shadow-md: 0 8px 24px rgba(34, 29, 21, .09);
+      --shadow-xs: 0 1px 2px rgba(34, 29, 21, .045);
+      --shadow-sm: 0 4px 14px rgba(34, 29, 21, .06);
+      --shadow-md: 0 10px 26px rgba(34, 29, 21, .10);
       --shadow-lg: 0 22px 55px rgba(24, 21, 16, .20);
       --radius-sm: 8px;
       --radius: 12px;
@@ -53,12 +54,13 @@
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --bg: #171613;
-        --bg-pattern: radial-gradient(circle at 1px 1px, rgba(255, 250, 240, .06) .7px, transparent 0);
-        --surface: #211f1b;
-        --surface-2: #292622;
-        --surface-3: #322f2a;
-        --surface-hover: #2b2823;
+        --bg: #151412;
+        --bg-glow: rgba(74, 69, 58, .16);
+        --bg-pattern: radial-gradient(circle at 1px 1px, rgba(255, 250, 240, .05) .7px, transparent 0);
+        --surface: #1d1b18;
+        --surface-2: #24211d;
+        --surface-3: #2c2924;
+        --surface-hover: #292621;
         --floating: #24211d;
         --overlay: rgba(0, 0, 0, .68);
         --border: #3a3630;
@@ -91,12 +93,13 @@
 
     :root[data-theme="dark"] {
       color-scheme: dark;
-      --bg: #171613;
-      --bg-pattern: radial-gradient(circle at 1px 1px, rgba(255, 250, 240, .06) .7px, transparent 0);
-      --surface: #211f1b;
-      --surface-2: #292622;
-      --surface-3: #322f2a;
-      --surface-hover: #2b2823;
+      --bg: #151412;
+      --bg-glow: rgba(74, 69, 58, .16);
+      --bg-pattern: radial-gradient(circle at 1px 1px, rgba(255, 250, 240, .05) .7px, transparent 0);
+      --surface: #1d1b18;
+      --surface-2: #24211d;
+      --surface-3: #2c2924;
+      --surface-hover: #292621;
       --floating: #24211d;
       --overlay: rgba(0, 0, 0, .68);
       --border: #3a3630;
@@ -137,8 +140,9 @@
       font-size: 14px;
       line-height: 1.5;
       background-color: var(--bg);
-      background-image: var(--bg-pattern);
-      background-size: 22px 22px;
+      background-image: radial-gradient(1200px 440px at 50% -160px, var(--bg-glow), transparent 72%), var(--bg-pattern);
+      background-repeat: no-repeat, repeat;
+      background-size: auto, 20px 20px;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
@@ -156,268 +160,444 @@
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
     .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      border-bottom: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
-      backdrop-filter: blur(18px) saturate(1.25);
-      -webkit-backdrop-filter: blur(18px) saturate(1.25);
-    }
+
+    .topbar { background: transparent; }
     .topbar-inner {
-      max-width: 1400px;
+      width: 100%;
+      max-width: 1320px;
       margin: 0 auto;
-      padding: 13px 24px;
+      padding: 20px 24px 8px;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 18px;
+      gap: 12px 20px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
     .brand-icon {
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       flex: 0 0 auto;
-      border-radius: 13px;
+      border-radius: 11px;
       background: var(--surface);
       border: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
+      box-shadow: var(--shadow-xs);
       display: grid;
       place-items: center;
       overflow: hidden;
     }
-    .brand-icon img { display: block; width: 36px; height: 36px; object-fit: contain; }
+    .brand-icon img { width: 32px; height: 32px; display: block; object-fit: contain; }
     .brand-copy { min-width: 0; }
-    .brand-title { display: flex; align-items: center; gap: 8px; font-size: 16.5px; font-weight: 760; letter-spacing: -.015em; line-height: 1.25; }
-    .brand-sub { margin-top: 2px; font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: clamp(22px, 2.5vw, 27px);
+      font-weight: 720;
+      letter-spacing: -.028em;
+      line-height: 1.12;
+    }
+    .brand-sub {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-2);
+      font: 500 12px/1.45 var(--font-mono);
+      letter-spacing: .01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
     .version-pill {
       display: inline-flex;
       align-items: center;
-      height: 20px;
-      padding: 0 7px;
+      height: 21px;
+      padding: 0 8px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-2);
-      font: 600 10.5px/1 var(--font-mono);
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      color: var(--text-3);
+      font: 600 11px/1 var(--font-mono);
       letter-spacing: .01em;
+      font-variant-numeric: tabular-nums;
     }
-    .topbar-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+    .topbar-nav { width: 100%; }
+    .topbar-nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-tabs { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px 11px;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .nav-tab .icon { color: var(--text-3); }
+    .nav-tab.active { color: var(--text); }
+    .nav-tab.active .icon { color: var(--text); }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--text);
+    }
+    .tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font: 650 10.5px/1.6 var(--font-mono);
+      color: var(--text-2);
+      background: color-mix(in srgb, var(--text) 7%, transparent);
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-tab.active .tab-count { color: var(--text); background: color-mix(in srgb, var(--text) 11%, transparent); }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-bottom: 4px; flex-shrink: 0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      color: var(--text-2);
+      font: 550 11px/1 var(--font-mono);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+    .status-pill.is-warn .status-dot { background: var(--warning); }
 
     .btn {
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      height: 36px;
+      gap: 6px;
+      height: 32px;
       padding: 0 13px;
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: 999px;
       background: transparent;
       color: var(--text);
       cursor: pointer;
       white-space: nowrap;
-      font-size: 13px;
-      font-weight: 650;
+      font-size: 12.5px;
+      font-weight: 600;
       line-height: 1;
-      transition: transform 140ms var(--ease), background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
       user-select: none;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); }
-    .btn:active:not(:disabled) { transform: translateY(0); }
-    .btn:disabled { cursor: not-allowed; opacity: .48; transform: none !important; }
+    .btn:disabled { cursor: not-allowed; opacity: .48; }
     .btn:focus-visible, .icon-btn:focus-visible, .search-input:focus-visible, .text-input:focus-visible, .segment:focus-visible, .modal-close:focus-visible, .copy-btn:focus-visible, .checkbox:focus-visible, .drop-zone:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid color-mix(in srgb, var(--text) 52%, transparent);
       outline-offset: 2px;
     }
     .btn-primary {
-      color: var(--accent-contrast);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white 12%), var(--accent-strong));
-      border-color: color-mix(in srgb, var(--accent-strong) 78%, black 22%);
-      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 24%, transparent), inset 0 1px 0 rgba(255, 255, 255, .18);
+      color: var(--bg);
+      background: var(--text);
+      border-color: transparent;
     }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.035); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .2); }
-    .btn-secondary { background: var(--surface); border-color: var(--border-strong); box-shadow: var(--shadow-xs); }
-    .btn-secondary:hover:not(:disabled) { background: var(--surface-hover); border-color: color-mix(in srgb, var(--border-strong) 72%, var(--text-3) 28%); }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--text) 86%, var(--bg));
+      box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--text) 24%, transparent);
+    }
+    .btn-primary:active:not(:disabled) { background: color-mix(in srgb, var(--text) 76%, var(--bg)); }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-2);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--surface-3) 55%, transparent);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
     .btn-ghost { color: var(--text-2); }
-    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
-    .btn-danger { color: #fff; background: var(--danger); border-color: color-mix(in srgb, var(--danger) 78%, black); box-shadow: 0 4px 12px color-mix(in srgb, var(--danger) 24%, transparent); }
+    .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3) 65%, transparent); color: var(--text); }
+    .btn-danger { color: #fff; background: var(--danger); border-color: color-mix(in srgb, var(--danger) 78%, black); }
     .btn-danger:hover:not(:disabled) { filter: brightness(1.04); }
     .btn-danger-ghost { color: var(--danger); }
-    .btn-danger-ghost:hover:not(:disabled) { background: var(--danger-soft); }
-    .btn-sm { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px; gap: 5px; }
-    .btn-xs { height: 26px; padding: 0 8px; border-radius: 7px; font-size: 11.5px; gap: 4px; }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 26%, transparent); }
+    .btn-sm { height: 28px; padding: 0 10px; font-size: 11.5px; gap: 5px; }
+    .btn-xs { height: 25px; padding: 0 9px; font-size: 11px; gap: 4px; }
     .btn-block { width: 100%; }
     .btn .count-pill { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; font: 700 10px/1 var(--font-mono); background: rgba(255, 255, 255, .18); }
     .btn-secondary .count-pill { background: var(--surface-3); color: var(--text-2); }
     .btn.is-busy { pointer-events: none; opacity: .72; }
-    .btn-spinner { width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    .btn-spinner { width: 12px; height: 12px; border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; border-radius: 50%; animation: spin .75s linear infinite; flex: 0 0 auto; }
     .icon-btn {
       width: 36px;
       height: 36px;
       padding: 0;
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: 999px;
       background: transparent;
       color: var(--text-2);
       display: inline-grid;
       place-items: center;
       cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 140ms var(--ease);
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
     }
-    .icon-btn:hover { background: var(--surface-2); color: var(--text); transform: translateY(-1px); }
+    .icon-btn:hover { background: var(--surface-3); color: var(--text); }
     .icon-btn.bordered { background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-xs); }
 
-    .main { width: 100%; max-width: 1400px; margin: 0 auto; padding: 22px 24px 38px; flex: 1; }
-    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .stat-card {
-      position: relative;
-      min-width: 0;
-      padding: 15px 16px;
+    .main { width: 100%; max-width: 1320px; margin: 0 auto; padding: 16px 24px 38px; flex: 1; }
+    .overview-strip {
       border: 1px solid var(--border);
+      background: linear-gradient(155deg, color-mix(in srgb, var(--surface) 96%, transparent), color-mix(in srgb, var(--surface-2) 76%, transparent));
       border-radius: 16px;
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      display: grid;
+      grid-template-columns: minmax(250px, 1.05fr) minmax(0, 1.95fr);
+      overflow: hidden;
+      min-width: 0;
       box-shadow: var(--shadow-xs);
+    }
+    .strip-hero {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .strip-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font: 700 10.5px/1.35 var(--font-mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+    .strip-hero-value-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .strip-hero-figure {
+      font: 650 clamp(28px, 3vw, 34px)/1.05 var(--font-mono);
+      letter-spacing: -.025em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .strip-hero-unit { color: var(--text-3); font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .ratio-bar { display: flex; gap: 2px; height: 5px; width: 100%; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .ratio-seg-remain { background: var(--accent); border-radius: 999px; transition: width 420ms var(--ease); }
+    .ratio-seg-used { background: color-mix(in srgb, var(--text-4) 45%, transparent); border-radius: 999px; transition: width 420ms var(--ease); }
+    .strip-hero-meta {
+      color: var(--text-2);
+      font: 500 11.5px/1.45 var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .strip-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
+    .strip-cell {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+      border-right: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    }
+    .strip-cell:last-child { border-right: 0; }
+    .cell-label {
       display: flex;
       align-items: center;
-      gap: 12px;
-      overflow: hidden;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
     }
-    .stat-card::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--stat-color, var(--accent)); opacity: .78; }
-    .stat-icon { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 11px; display: grid; place-items: center; color: var(--stat-color, var(--accent)); background: color-mix(in srgb, var(--stat-color, var(--accent)) 11%, transparent); }
-    .stat-copy { min-width: 0; }
-    .stat-label { font-size: 11.5px; color: var(--text-2); font-weight: 600; }
-    .stat-value { margin-top: 1px; font: 750 22px/1.15 var(--font-mono); letter-spacing: -.03em; }
-    .stat-hint { margin-top: 3px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cell-accent-bar { width: 20px; height: 3px; border-radius: 999px; background: var(--cell-accent, var(--border-strong)); flex: 0 0 auto; }
+    .cell-value {
+      font: 650 21px/1.2 var(--font-mono);
+      letter-spacing: -.02em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .cell-value-sm { font-size: 16px; line-height: 1.38; }
+    .cell-desc {
+      color: var(--text-3);
+      font: 500 11px/1.45 var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .vault-pulse { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 20px; padding: 3px 0; }
+    .pulse-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+    .pulse-live { background: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .pulse-warning { background: var(--warning); box-shadow: 0 0 0 2px var(--warning-soft); }
+    .pulse-problem { background: var(--danger); box-shadow: 0 0 0 2px var(--danger-soft); }
+    .pulse-disabled { background: var(--text-4); opacity: .55; }
+    .pulse-idle-line { flex: 1; height: 0; border-bottom: 1.5px dashed var(--text-4); opacity: .6; }
 
-    .panel { border: 1px solid color-mix(in srgb, var(--border) 88%, transparent); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 66%, transparent); box-shadow: var(--shadow-xs); padding: 12px; }
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 1px 2px 2px; }
-    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
-    .search-box { position: relative; width: 235px; max-width: 100%; }
+    .workbench-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; min-width: 0; margin-top: 16px; }
+    .workbench-left, .workbench-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+    .search-box { position: relative; width: 240px; max-width: 100%; }
     .search-box .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
     .search-input {
       width: 100%;
-      height: 36px;
-      padding: 0 32px 0 33px;
+      height: 32px;
+      padding: 0 32px 0 32px;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 999px;
       background: var(--surface);
       color: var(--text);
-      font-size: 12.5px;
+      font-size: 12px;
       transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
     }
     .search-input::placeholder, .text-input::placeholder, textarea::placeholder { color: var(--text-3); opacity: .92; }
-    .search-input:focus, .text-input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
-    .search-clear { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 25px; height: 25px; border: 0; border-radius: 7px; background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
-    .search-clear:hover { background: var(--surface-2); color: var(--text); }
-    .segmented { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .search-input:focus, .text-input:focus, textarea:focus { border-color: color-mix(in srgb, var(--text) 42%, var(--border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
+    .search-clear { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
+    .search-clear:hover { background: var(--surface-3); color: var(--text); }
+    .segmented { display: inline-flex; align-items: center; height: 32px; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-3); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
     .segmented::-webkit-scrollbar { display: none; }
-    .segment { height: 28px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 650; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
+    .segment { height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
     .segment:hover { color: var(--text); }
     .segment.active { color: var(--text); background: var(--surface); box-shadow: var(--shadow-xs); }
-    .segment-count { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font: 650 10px/1 var(--font-mono); }
-    .segment.active .segment-count { background: var(--accent-soft); color: var(--accent-strong); }
+    .segment-count { min-width: 17px; height: 17px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-2); font: 650 10px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+    .segment.active .segment-count { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
     .check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; user-select: none; white-space: nowrap; }
-    input[type="checkbox"].checkbox { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--surface); display: inline-grid; place-content: center; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; }
-    input[type="checkbox"].checkbox::before { content: ""; width: 8px; height: 4.5px; border-left: 2px solid var(--accent-contrast); border-bottom: 2px solid var(--accent-contrast); transform: rotate(-45deg) scale(0); transform-origin: center; margin-top: -2px; transition: transform 120ms var(--ease); }
-    input[type="checkbox"].checkbox:checked { background: var(--accent); border-color: var(--accent); }
+    .toolbar-check { height: 32px; padding: 0 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease; }
+    .toolbar-check:hover { border-color: var(--border-strong); color: var(--text); }
+    input[type="checkbox"].checkbox { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--surface); display: inline-grid; place-content: center; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; flex: 0 0 auto; }
+    input[type="checkbox"].checkbox::before { content: ""; width: 8px; height: 4.5px; border-left: 2px solid var(--bg); border-bottom: 2px solid var(--bg); transform: rotate(-45deg) scale(0); transform-origin: center; margin-top: -2px; transition: transform 120ms var(--ease); }
+    input[type="checkbox"].checkbox:checked { background: var(--text); border-color: var(--text); }
     input[type="checkbox"].checkbox:checked::before { transform: rotate(-45deg) scale(1); }
-    input[type="checkbox"].checkbox:indeterminate { background: var(--accent); border-color: var(--accent); }
-    input[type="checkbox"].checkbox:indeterminate::before { width: 8px; height: 0; border-left: 0; border-bottom: 2px solid var(--accent-contrast); transform: none; margin-top: 0; }
+    input[type="checkbox"].checkbox:indeterminate { background: var(--text); border-color: var(--text); }
+    input[type="checkbox"].checkbox:indeterminate::before { width: 8px; height: 0; border-left: 0; border-bottom: 2px solid var(--bg); transform: none; margin-top: 0; }
     input[type="checkbox"].checkbox:disabled { opacity: .42; cursor: not-allowed; }
 
-    .inline-banner { display: flex; align-items: flex-start; gap: 9px; margin: 10px 2px 0; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 12.5px; }
+    .inline-banner { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0 0; padding: 9px 13px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 12.5px; }
     .inline-banner.is-error { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 32%, var(--border)); background: var(--danger-soft); }
     .inline-banner.is-warning { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 32%, var(--border)); background: var(--warning-soft); }
     .inline-banner.is-success { color: var(--success); border-color: color-mix(in srgb, var(--success) 32%, var(--border)); background: var(--success-soft); }
     .inline-banner .banner-copy { flex: 1; min-width: 0; word-break: break-word; }
     .inline-banner .icon { margin-top: 1px; }
+    .copy-btn { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); cursor: pointer; opacity: .72; transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease; }
+    .copy-btn:hover { background: var(--surface-3); color: var(--text); opacity: 1; }
 
-    .accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 12px; padding: 2px; margin-top: 12px; align-items: stretch; }
+    .accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: stretch; gap: 14px; margin-top: 14px; }
     .account-card {
       position: relative;
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 13px;
-      padding: 16px;
+      gap: 12px;
+      padding: 15px 16px;
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      border-radius: 14px;
       background: var(--surface);
-      box-shadow: var(--shadow-sm);
-      transition: transform 180ms var(--ease), border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+      box-shadow: var(--shadow-xs);
+      cursor: pointer;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
       overflow: hidden;
     }
-    .account-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent)); opacity: 0; transition: opacity 160ms ease; }
-    .account-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--border-strong) 78%, var(--accent) 22%); box-shadow: var(--shadow-md); }
-    .account-card.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-md); }
-    .account-card.is-selected::before { opacity: 1; }
-    .account-card.is-disabled { background: color-mix(in srgb, var(--surface) 82%, var(--surface-2)); }
-    .account-card.is-disabled::before { background: var(--text-4); }
-    .account-card.is-disabled .avatar { background: var(--surface-3); color: var(--text-3); box-shadow: none; }
+    .account-card:hover { border-color: var(--border-strong); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .16); }
+    .account-card.is-selected { border-color: color-mix(in srgb, var(--text) 48%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 26%, transparent); }
+    .account-card.is-disabled { background: color-mix(in srgb, var(--surface) 72%, var(--surface-2)); }
+    .account-card.is-disabled > :not(.card-footer) { opacity: .68; }
 
-    .card-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-    .card-check { padding-top: 13px; flex: 0 0 auto; }
-    .avatar { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 13px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16px; background: linear-gradient(145deg, #2fc488, #0c8b59); box-shadow: 0 4px 11px rgba(18, 145, 93, .22), inset 0 1px 0 rgba(255, 255, 255, .28); }
-    .card-identity { flex: 1; min-width: 0; }
-    .card-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
-    .card-name { max-width: 100%; font-size: 15.5px; font-weight: 760; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-sub { margin-top: 2px; color: var(--text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .card-check { display: grid; place-items: center; flex: 0 0 auto; }
+    .card-identity { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .card-name { max-width: 100%; font-size: 14px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta-line { display: flex; align-items: center; gap: 5px 6px; flex-wrap: wrap; min-width: 0; color: var(--text-3); font: 500 11px/1.35 var(--font-mono); }
+    .card-meta-line .badge { min-height: 19px; padding: 1px 7px; font-size: 10px; }
 
-    .badge { display: inline-flex; align-items: center; gap: 4px; min-height: 21px; padding: 2px 7px; border: 1px solid transparent; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
-    .badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .88; }
-    .badge-success { color: var(--success); background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 22%, transparent); }
-    .badge-danger { color: var(--danger); background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
-    .badge-warning { color: var(--warning); background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 23%, transparent); }
-    .badge-info { color: var(--info); background: var(--info-soft); border-color: color-mix(in srgb, var(--info) 22%, transparent); }
-    .badge-purple { color: var(--purple); background: var(--purple-soft); border-color: color-mix(in srgb, var(--purple) 22%, transparent); }
+    .badge { display: inline-flex; align-items: center; gap: 5px; min-height: 21px; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 10.5px; font-weight: 600; line-height: 1.35; white-space: nowrap; flex-shrink: 0; }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .badge-success { color: var(--success); background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 24%, transparent); }
+    .badge-danger { color: var(--danger); background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 24%, transparent); }
+    .badge-warning { color: var(--warning); background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 25%, transparent); }
+    .badge-info { color: var(--info); background: var(--info-soft); border-color: color-mix(in srgb, var(--info) 24%, transparent); }
+    .badge-purple { color: var(--purple); background: var(--purple-soft); border-color: color-mix(in srgb, var(--purple) 24%, transparent); }
     .badge-accent { color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent-line); }
-    .badge-neutral { color: var(--text-2); background: var(--surface-3); border-color: var(--border); }
+    .badge-neutral { color: var(--text-2); background: color-mix(in srgb, var(--text) 5%, transparent); border-color: color-mix(in srgb, var(--border) 88%, transparent); }
 
-    .meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .meta-item { min-width: 0; padding: 8px 9px; border-radius: 10px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--border) 72%, transparent); }
-    .meta-label { margin-bottom: 2px; color: var(--text-3); font-size: 10px; font-weight: 650; letter-spacing: .035em; text-transform: uppercase; }
-    .meta-value-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .meta-value { min-width: 0; flex: 1; font: 550 11.5px/1.4 var(--font-mono); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .copy-btn { width: 22px; height: 22px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); cursor: pointer; opacity: .55; transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease; }
-    .meta-item:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
-    .copy-btn:hover { background: var(--surface-3); color: var(--text); }
-
-    .quota-box { border: 1px solid var(--border); border-radius: 13px; background: var(--surface-2); padding: 11px 12px 12px; min-width: 0; }
-    .quota-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-    .quota-title { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
-    .quota-main-row { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
-    .quota-value { font: 750 22px/1.15 var(--font-mono); letter-spacing: -.035em; }
-    .quota-total { font: 500 11.5px/1.2 var(--font-mono); color: var(--text-3); }
-    .quota-meta { margin-top: 5px; color: var(--text-3); font-size: 11px; }
-    .progress { height: 6px; margin-top: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
-    .progress-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent-strong), var(--accent)); transition: width 360ms var(--ease); }
-    .progress-fill.is-low { background: linear-gradient(90deg, var(--danger), #df7567); }
-    .progress-fill.is-medium { background: linear-gradient(90deg, var(--warning), #e6ae48); }
+    .quota-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .meter-row { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .meter-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+    .meter-title { font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meter-meta { display: inline-flex; align-items: baseline; gap: 6px; flex-shrink: 0; color: var(--text-2); font: 500 11.5px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+    .meter-pct { color: var(--text); font-weight: 650; }
+    .meter-track { width: 100%; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 420ms var(--ease), background-color 220ms ease; }
+    .meter-fill-healthy { background: var(--accent); }
+    .meter-fill-warning { background: var(--warning); }
+    .meter-fill-danger { background: var(--danger); }
+    .meter-sub-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; color: var(--text-3); font: 500 11px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+    .meter-sub-soon { color: var(--warning); font-weight: 600; }
+    .quota-idle-strip { border: 1px dashed var(--border); border-radius: 10px; padding: 12px 10px; text-align: center; color: var(--text-3); font: 500 11.5px/1.5 var(--font-mono); }
+    .quota-error-strip { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 10px; padding: 8px 10px; font: 500 11.5px/1.5 var(--font-mono); overflow-wrap: anywhere; }
     .wallet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .wallet-cell { padding: 7px 8px; border-radius: 9px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); min-width: 0; }
-    .wallet-label { font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wallet-value { margin-top: 2px; font: 700 13.5px/1.2 var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .quota-empty { padding: 2px 0; color: var(--text-3); font-size: 12px; }
+    .wallet-cell { min-width: 0; padding: 8px 9px; border-radius: 10px; background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--border) 72%, transparent); }
+    .wallet-label { color: var(--text-3); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wallet-value { margin-top: 2px; font: 650 13px/1.25 var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
-    .card-error { display: flex; align-items: flex-start; gap: 7px; padding: 8px 9px; border-radius: 10px; background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); color: var(--danger); font-size: 11.5px; line-height: 1.45; word-break: break-word; }
-    .card-error .icon { margin-top: 1px; }
-    .facts-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .fact-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 25px; padding: 2px 7px; border-radius: 7px; background: var(--surface-2); color: var(--text-2); font-size: 11px; font-weight: 600; white-space: nowrap; }
-    .fact-chip .icon { color: var(--text-3); width: 13px; height: 13px; }
-    .card-actions { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 2px; }
-    .card-actions .btn { flex: 1; min-width: 0; }
-    .card-actions .btn-danger-ghost { flex: 0 0 auto; }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    }
+    .card-facts { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+    .fact-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 23px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid color-mix(in srgb, var(--border) 78%, transparent); color: var(--text-2); font-size: 10.5px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .fact-chip .icon { width: 13px; height: 13px; color: var(--text-3); }
+    .fact-chip.is-compact { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    .card-actions { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+    .card-actions .btn { flex: 0 0 auto; }
+    .btn-card-action { height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
 
-    .empty-state { grid-column: 1 / -1; min-height: 310px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; border: 1px dashed var(--border-strong); border-radius: 16px; background: color-mix(in srgb, var(--surface) 76%, transparent); }
+    .empty-state { grid-column: 1 / -1; min-height: 260px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; border: 1px dashed var(--border-strong); border-radius: 14px; background: color-mix(in srgb, var(--surface) 76%, transparent); }
     .empty-icon { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
     .empty-state h3 { margin: 5px 0 0; font-size: 16px; }
     .empty-state p { margin: 0; max-width: 430px; color: var(--text-2); font-size: 12.5px; }
     .empty-actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    .skeleton-card { min-height: 310px; padding: 17px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
-    .skeleton-line { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 42%, var(--surface-2) 60%); background-size: 300% 100%; animation: shimmer 1.45s ease infinite; }
+    .skeleton-card { min-height: 230px; padding: 15px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }    .skeleton-line { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 42%, var(--surface-2) 60%); background-size: 300% 100%; animation: shimmer 1.45s ease infinite; }
     .skeleton-line + .skeleton-line { margin-top: 10px; }
     .skeleton-line.w40 { width: 40%; } .skeleton-line.w60 { width: 60%; } .skeleton-line.w75 { width: 75%; } .skeleton-line.w90 { width: 90%; }
     .skeleton-block { height: 82px; margin-top: 22px; border-radius: 12px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 42%, var(--surface-2) 60%); background-size: 300% 100%; animation: shimmer 1.45s ease infinite; }
@@ -532,39 +712,37 @@
     @keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
     @media (max-width: 980px) {
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .brand-sub { max-width: 280px; }
+      .overview-strip { grid-template-columns: 1fr; }
+      .strip-hero { border-right: 0; border-bottom: 1px solid var(--border); }
+      .strip-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .brand-sub { max-width: 520px; }
     }
     @media (max-width: 700px) {
-      .topbar-inner { padding: 10px 12px; gap: 8px; }
-      .brand { flex: 1 1 auto; gap: 8px; }
+      .topbar-inner { padding: 14px 12px 8px; align-items: flex-start; }
+      .topbar-nav-inner { padding: 0 12px 6px; }
+      .brand { gap: 8px; }
       .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
-      .brand-icon img { width: 29px; height: 29px; }
-      .brand-title { font-size: 14px; white-space: nowrap; gap: 5px; }
-      .brand-sub { display: none; }
-      .topbar-actions { gap: 4px; flex: 0 0 auto; }
-      #btnTheme, #btnRefresh, #btnKey { width: 34px; height: 34px; padding: 0; border-radius: 9px; }
-      #btnRefresh .btn-label, #btnKey .btn-label, .label-wide { display: none; }
-      #btnAdd { height: 34px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
+      .brand-icon img { width: 28px; height: 28px; }
+      .brand-title { font-size: 20px; }
+      .brand-sub { font-size: 11px; max-width: calc(100vw - 80px); }
+      .topbar-actions { gap: 4px; }
+      .status-pill { display: none; }
+      #btnKey .btn-label, #btnTheme .btn-label { display: none; }
+      #btnKey, #btnTheme { width: 28px; padding: 0; }
       .version-pill { display: none; }
-      .main { padding: 14px 12px 28px; }
-      .stats-grid { gap: 8px; }
-      .stat-card { padding: 12px; gap: 9px; }
-      .stat-icon { width: 33px; height: 33px; }
-      .stat-value { font-size: 18px; }
-      .stat-hint { display: none; }
-      .panel { padding: 9px; border-radius: 15px; }
-      .toolbar { align-items: stretch; }
-      .toolbar-left, .toolbar-right { width: 100%; }
+      .main { padding: 12px 12px 28px; }
+      .strip-cells { grid-template-columns: 1fr; }
+      .strip-cell { border-right: 0; }
+      .strip-cell + .strip-cell { border-top: 1px solid var(--border); }
+      .workbench-left, .workbench-right { width: 100%; }
+      .workbench-right { justify-content: flex-start; }
       .search-box { width: 100%; }
-      .toolbar-right { justify-content: space-between; }
       .accounts-grid { grid-template-columns: 1fr; }
       .modal-backdrop { padding: 8px; align-items: flex-end; }
       .modal { width: 100%; max-height: 92vh; border-radius: 18px 18px 12px 12px; }
       .modal-header, .modal-body, .modal-footer { padding-left: 14px; padding-right: 14px; }
       .model-row { flex-direction: column; }
       .model-tags { justify-content: flex-start; max-width: none; }
-      .meta-grid { grid-template-columns: 1fr 1fr; }
       .toast-host { right: 10px; bottom: 10px; }
       body.modal-open .toast-host { top: 60px; bottom: auto; }
       #keyModal .modal-footer, #loginModal .modal-footer, #importModal .modal-footer { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -575,9 +753,8 @@
     }
     @media (max-width: 390px) {
       #btnTheme { display: none; }
-      .stat-card { padding: 10px; }
-      .stat-icon { display: none; }
       .wallet-grid { grid-template-columns: 1fr; }
+      .card-footer { flex-wrap: wrap; }
       .card-actions { flex-wrap: wrap; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -619,88 +796,114 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <div class="brand-icon"><img src="/v0/resource/plugins/cpa-qwenwork/icon.png" alt="CPA QwenWork"></div>
+          <div class="brand-icon"><img src="/v0/resource/plugins/cpa-qwenwork/icon.png" alt="QwenWork"></div>
           <div class="brand-copy">
-            <div class="brand-title"><span>CPA QwenWork</span><span id="versionBadge" class="version-pill">v--</span></div>
-            <div class="brand-sub">千问办公账号、额度与动态模型控制台</div>
+            <h1 class="brand-title"><span>QwenWork 控制面板</span><span id="versionBadge" class="version-pill">v--</span></h1>
+            <div id="headerMeta" class="brand-sub">正在读取 CPA 账号列表</div>
           </div>
         </div>
-        <div class="topbar-actions">
-          <button id="btnTheme" type="button" class="icon-btn" aria-label="切换主题" title="切换主题">
-            <svg class="icon"><use href="#i-moon"></use></svg>
-          </button>
-          <button id="btnKey" type="button" class="btn btn-ghost hide-mobile" title="管理 CPA 管理密钥">
-            <svg class="icon icon-sm"><use href="#i-key"></use></svg><span class="btn-label">管理密钥</span>
-          </button>
-          <button id="btnRefresh" type="button" class="btn btn-secondary" title="刷新账号状态与额度">
-            <svg class="icon icon-sm"><use href="#i-refresh"></use></svg><span class="btn-label">刷新</span>
-          </button>
-          <button id="btnAdd" type="button" class="btn btn-primary" title="通过 OAuth 添加千问办公账号">
-            <svg class="icon icon-sm"><use href="#i-plus"></use></svg><span class="btn-label">添加<span class="label-wide">账号</span></span>
-          </button>
+      </div>
+      <div class="topbar-nav">
+        <div class="topbar-nav-inner">
+          <div class="nav-tabs" aria-label="控制台导航">
+            <span class="nav-tab active">
+              <svg class="icon icon-sm"><use href="#i-users"></use></svg>
+              <span>概览与账号</span>
+              <span id="navAccountCount" class="tab-count">0</span>
+            </span>
+          </div>
+          <div class="topbar-actions">
+            <span id="statusPill" class="status-pill" title="模型按账号动态发现"><span class="status-dot"></span><span id="statusPillText">动态发现</span></span>
+            <button id="btnKey" type="button" class="btn btn-secondary btn-sm" title="管理 CPA 管理密钥">
+              <svg class="icon icon-sm"><use href="#i-key"></use></svg><span class="btn-label">密钥</span>
+            </button>
+            <button id="btnTheme" type="button" class="btn btn-secondary btn-sm" title="切换主题">
+              <svg class="icon icon-sm"><use href="#i-moon"></use></svg><span id="btnThemeLabel" class="btn-label">深色</span>
+            </button>
+            <button id="btnAdd" type="button" class="btn btn-secondary btn-sm" title="通过 OAuth 添加千问办公账号">
+              <svg class="icon icon-sm"><use href="#i-plus"></use></svg><span class="btn-label">添加账号</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
 
     <main class="main">
-      <section class="stats-grid" aria-label="账号概览">
-        <div class="stat-card" style="--stat-color: var(--accent)">
-          <div class="stat-icon"><svg class="icon"><use href="#i-users"></use></svg></div>
-          <div class="stat-copy"><div class="stat-label">账号总数</div><div id="statAccounts" class="stat-value">--</div><div id="statAccountsHint" class="stat-hint">读取 CPA 凭证列表</div></div>
+      <section class="overview-strip" aria-label="账号概览">
+        <div class="strip-hero">
+          <div class="strip-eyebrow">
+            <span>ACCOUNT AVAILABILITY · 可用账号</span>
+            <span id="valActivePct">--%</span>
+          </div>
+          <div class="strip-hero-value-row">
+            <div id="valActive" class="strip-hero-figure">--</div>
+            <span class="strip-hero-unit">/ <span id="valTotal">--</span> 个账号</span>
+          </div>
+          <div class="ratio-bar" aria-hidden="true">
+            <span id="overviewRatioActive" class="ratio-seg-remain" style="width:0%"></span>
+            <span id="overviewRatioRest" class="ratio-seg-used" style="width:0%"></span>
+          </div>
+          <div id="valActiveDesc" class="strip-hero-meta">等待读取 CPA 账号</div>
         </div>
-        <div class="stat-card" style="--stat-color: var(--info)">
-          <div class="stat-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></div>
-          <div class="stat-copy"><div class="stat-label">启用中</div><div id="statActive" class="stat-value">--</div><div id="statActiveHint" class="stat-hint">可用于模型调度</div></div>
-        </div>
-        <div class="stat-card" style="--stat-color: var(--warning)">
-          <div class="stat-icon"><svg class="icon"><use href="#i-pause-circle"></use></svg></div>
-          <div class="stat-copy"><div class="stat-label">已禁用</div><div id="statDisabled" class="stat-value">--</div><div id="statDisabledHint" class="stat-hint">不参与请求调度</div></div>
-        </div>
-        <div class="stat-card" style="--stat-color: var(--purple)">
-          <div class="stat-icon"><svg class="icon"><use href="#i-layers"></use></svg></div>
-          <div class="stat-copy"><div class="stat-label">模型目录</div><div id="statModels" class="stat-value">--</div><div id="statModelsHint" class="stat-hint">支持按账号动态发现</div></div>
+        <div class="strip-cells">
+          <div class="strip-cell">
+            <div class="cell-label"><span>凭证池状态</span><span class="cell-accent-bar" style="--cell-accent: var(--text-3)"></span></div>
+            <div id="valTotalCreds" class="cell-value">--</div>
+            <div id="vaultPulse" class="vault-pulse" aria-hidden="true"><span class="pulse-idle-line"></span></div>
+            <div id="valTotalDesc" class="cell-desc">等待加载</div>
+          </div>
+          <div class="strip-cell">
+            <div class="cell-label"><span>模型目录</span><span class="cell-accent-bar" style="--cell-accent: var(--purple)"></span></div>
+            <div id="valModels" class="cell-value">--</div>
+            <div id="valModelsNote" class="cell-desc">按账号动态发现</div>
+          </div>
+          <div class="strip-cell">
+            <div class="cell-label"><span>动态缓存</span><span class="cell-accent-bar" style="--cell-accent: var(--accent)"></span></div>
+            <div id="valDiscovered" class="cell-value cell-value-sm">-- / --</div>
+            <div id="valDiscoveredDesc" class="cell-desc">尚无动态缓存</div>
+          </div>
         </div>
       </section>
 
-      <section class="panel" aria-label="账号列表">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <div class="search-box">
-              <svg class="icon icon-sm"><use href="#i-search"></use></svg>
-              <input id="searchInput" class="search-input" type="search" placeholder="搜索账号、UID、套餐、文件名..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="搜索账号">
-              <button id="btnClearSearch" type="button" class="search-clear" aria-label="清除搜索" hidden><svg class="icon icon-sm"><use href="#i-x"></use></svg></button>
-            </div>
-            <div class="segmented" id="filterSegmented" role="tablist" aria-label="按状态筛选">
-              <button type="button" class="segment active" data-filter="all" role="tab" aria-selected="true">全部 <span id="countAll" class="segment-count">0</span></button>
-              <button type="button" class="segment" data-filter="enabled" role="tab" aria-selected="false">启用 <span id="countEnabled" class="segment-count">0</span></button>
-              <button type="button" class="segment" data-filter="disabled" role="tab" aria-selected="false">禁用 <span id="countDisabled" class="segment-count">0</span></button>
-              <button type="button" class="segment" data-filter="issue" role="tab" aria-selected="false">异常 <span id="countIssue" class="segment-count">0</span></button>
-            </div>
+      <div class="workbench-bar">
+        <div class="workbench-left">
+          <div class="segmented" id="filterSegmented" role="tablist" aria-label="按状态筛选">
+            <button type="button" class="segment active" data-filter="all" role="tab" aria-selected="true">全部 <span id="countAll" class="segment-count">0</span></button>
+            <button type="button" class="segment" data-filter="enabled" role="tab" aria-selected="false">启用 <span id="countEnabled" class="segment-count">0</span></button>
+            <button type="button" class="segment" data-filter="disabled" role="tab" aria-selected="false">禁用 <span id="countDisabled" class="segment-count">0</span></button>
+            <button type="button" class="segment" data-filter="issue" role="tab" aria-selected="false">异常 <span id="countIssue" class="segment-count">0</span></button>
           </div>
-          <div class="toolbar-right">
-            <label class="check-label"><input id="selectAll" class="checkbox" type="checkbox"> 全选当前列表</label>
-            <button id="btnExport" type="button" class="btn btn-secondary btn-sm" disabled>
-              <svg class="icon icon-sm"><use href="#i-download"></use></svg><span class="btn-label">导出所选</span>
-            </button>
-            <button id="btnImport" type="button" class="btn btn-secondary btn-sm">
-              <svg class="icon icon-sm"><use href="#i-upload"></use></svg><span class="btn-label">导入账号</span>
-            </button>
+          <div class="search-box">
+            <svg class="icon icon-sm"><use href="#i-search"></use></svg>
+            <input id="searchInput" class="search-input" type="search" placeholder="搜索账号或套餐..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="搜索账号">
+            <button id="btnClearSearch" type="button" class="search-clear" aria-label="清除搜索" hidden><svg class="icon icon-sm"><use href="#i-x"></use></svg></button>
           </div>
         </div>
-
-        <div id="statusBanner" class="inline-banner" hidden>
-          <svg class="icon icon-sm"><use href="#i-info"></use></svg>
-          <div id="statusBannerText" class="banner-copy"></div>
-          <button id="btnDismissBanner" type="button" class="copy-btn" aria-label="关闭提示"><svg class="icon icon-sm"><use href="#i-x"></use></svg></button>
+        <div class="workbench-right">
+          <label class="check-label toolbar-check"><input id="selectAll" class="checkbox" type="checkbox"><span>全选</span></label>
+          <button id="btnExport" type="button" class="btn btn-secondary btn-sm" disabled>
+            <svg class="icon icon-sm"><use href="#i-download"></use></svg><span class="btn-label">导出</span>
+          </button>
+          <button id="btnImport" type="button" class="btn btn-secondary btn-sm">
+            <svg class="icon icon-sm"><use href="#i-upload"></use></svg><span class="btn-label">导入</span>
+          </button>
+          <button id="btnRefresh" type="button" class="btn btn-primary btn-sm" title="刷新账号状态与额度">
+            <svg class="icon icon-sm"><use href="#i-refresh"></use></svg><span class="btn-label">刷新额度</span>
+          </button>
         </div>
+      </div>
 
-        <div id="accountsGrid" class="accounts-grid" aria-live="polite">
-          <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
-          <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
-          <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
-        </div>
-      </section>
+      <div id="statusBanner" class="inline-banner" hidden>
+        <svg class="icon icon-sm"><use href="#i-info"></use></svg>
+        <div id="statusBannerText" class="banner-copy"></div>
+        <button id="btnDismissBanner" type="button" class="copy-btn" aria-label="关闭提示"><svg class="icon icon-sm"><use href="#i-x"></use></svg></button>
+      </div>
 
+      <div id="accountsGrid" class="accounts-grid" aria-live="polite">
+        <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
+      </div>
       <footer class="page-footer">
         <span>本页面为纯静态资源；账号操作通过 CPA 管理密钥鉴权接口完成，不会在页面源码中内嵌凭据。</span>
         <a href="https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
@@ -1145,6 +1348,8 @@
       const button = byId("btnTheme");
       if (button) {
         setIcon(button, resolved === "dark" ? "sun" : "moon");
+        const label = byId("btnThemeLabel");
+        if (label) label.textContent = resolved === "dark" ? "浅色" : "深色";
         button.title = resolved === "dark" ? "切换到浅色主题" : "切换到深色主题";
         button.setAttribute("aria-label", button.title);
       }
@@ -1487,25 +1692,43 @@
 
     function updateStats() {
       const all = state.accounts;
+      const total = all.length;
       const active = all.filter((item) => !item.disabled).length;
-      const disabled = all.length - active;
+      const disabled = total - active;
       const issues = all.filter(isIssueAccount).length;
       const oauth = all.filter((item) => String(item.kind || "").toLowerCase() === "oauth").length;
       const local = all.filter((item) => String(item.kind || "").toLowerCase() === "local").length;
       const maxModels = all.reduce((max, item) => Math.max(max, Number(item.models || 0)), 0);
       const discovered = all.filter((item) => ["cache", "discovered"].includes(String(item.models_source || "").toLowerCase())).length;
       const prefix = (state.dashboard && state.dashboard.model_prefix) || "";
+      const activePct = total ? (active / total) * 100 : 0;
 
-      byId("statAccounts").textContent = String(all.length);
-      byId("statAccountsHint").textContent = all.length ? `OAuth ${oauth} · 本机 ${local}` : "读取 CPA 凭证列表";
-      byId("statActive").textContent = String(active);
-      byId("statActiveHint").textContent = active ? `可用于模型调度${issues ? " · 异常 " + issues : ""}` : "启用账号后参与调度";
-      byId("statDisabled").textContent = String(disabled);
-      byId("statDisabledHint").textContent = disabled ? "不参与请求调度" : "当前没有禁用账号";
-      byId("statModels").textContent = String(maxModels);
-      byId("statModelsHint").textContent = `前缀 ${prefix ? prefix + "/" : "（无）"} · 动态缓存 ${discovered}`;
+      byId("headerMeta").textContent = total
+        ? "共 " + total + " 个账号 · 启用 " + active + " · 禁用 " + disabled + " · 动态模型 " + maxModels
+        : "正在读取 CPA 账号列表";
+      byId("navAccountCount").textContent = String(total);
+      byId("valActive").textContent = String(active);
+      byId("valTotal").textContent = String(total);
+      byId("valActivePct").textContent = total ? activePct.toFixed(0) + "%" : "--%";
+      byId("overviewRatioActive").style.width = (total ? activePct : 0).toFixed(1) + "%";
+      byId("overviewRatioRest").style.width = (total ? 100 - activePct : 0).toFixed(1) + "%";
+      byId("valActiveDesc").textContent = total ? "共 " + total + " 个账号 · 异常 " + issues : "等待读取 CPA 账号";
+      byId("valTotalCreds").textContent = String(total);
+      byId("valTotalDesc").textContent = total ? "OAuth " + oauth + " · 本机 " + local + " · 活跃 " + active : "等待加载";
+      byId("valModels").textContent = String(maxModels);
+      byId("valModelsNote").textContent = "前缀 " + (prefix ? prefix + "/" : "未设置") + " · 按账号动态发现";
+      byId("valDiscovered").textContent = discovered + " / " + total;
+      byId("valDiscoveredDesc").textContent = discovered ? "已同步 " + discovered + " 个账号的动态模型" : "尚无动态缓存";
+      renderVaultPulse(all);
 
-      byId("countAll").textContent = String(all.length);
+      const statusPill = byId("statusPill");
+      const statusText = byId("statusPillText");
+      if (statusPill && statusText) {
+        statusPill.classList.toggle("is-warn", total > 0 && active === 0);
+        statusText.textContent = total > 0 && active === 0 ? "暂无可用账号" : "动态发现";
+      }
+
+      byId("countAll").textContent = String(total);
       byId("countEnabled").textContent = String(active);
       byId("countDisabled").textContent = String(disabled);
       byId("countIssue").textContent = String(issues);
@@ -1617,80 +1840,102 @@
       grid.appendChild(fragment);
     }
 
-    function buildMetaItem(label, value, copyable) {
-      const item = elem("div", "meta-item");
-      item.appendChild(elem("div", "meta-label", label));
-      const row = elem("div", "meta-value-row");
-      const text = value ? String(value) : "—";
-      const valueNode = elem("span", "meta-value", text);
-      valueNode.title = text;
-      row.appendChild(valueNode);
-      if (copyable && value) {
-        const copy = elem("button", "copy-btn");
-        copy.type = "button";
-        copy.title = "复制" + label;
-        copy.setAttribute("aria-label", "复制" + label);
-        copy.appendChild(icon("copy", "icon icon-sm"));
-        copy.addEventListener("click", (event) => {
-          event.stopPropagation();
-          copyText(value, label + " 已复制");
-        });
-        row.appendChild(copy);
+    function evaluateAccountHealth(account) {
+      if (!account) return { cls: "pulse-disabled", label: "未知", variant: "neutral" };
+      if (account.disabled) return { cls: "pulse-disabled", label: "已禁用", variant: "neutral" };
+      const statusText = String(account.status || "").trim().toLowerCase();
+      if (account.error || account.unavailable || /^(error|invalid|revoked|banned|failed|unavailable)$/.test(statusText)) {
+        return { cls: "pulse-problem", label: "异常", variant: "danger" };
       }
-      item.appendChild(row);
-      return item;
+      const q = account.quota;
+      if (q && (q.exceeded || (Number(q.total || 0) > 0 && Number(q.remaining || 0) <= 0))) {
+        return { cls: "pulse-problem", label: "额度耗尽", variant: "danger" };
+      }
+      if (account.token_expired) {
+        if (refreshTokenUsable(account)) return { cls: "pulse-warning", label: "待刷新", variant: "warning" };
+        return { cls: "pulse-problem", label: "令牌过期", variant: "danger" };
+      }
+      if (q && Number(q.total || 0) > 0) {
+        const pct = clampPercent(q.remaining, q.total);
+        if (pct <= 10) return { cls: "pulse-problem", label: "额度极低", variant: "danger" };
+        if (pct <= 30) return { cls: "pulse-warning", label: "额度偏低", variant: "warning" };
+      }
+      return { cls: "pulse-live", label: "正常", variant: "success" };
+    }
+
+    function renderVaultPulse(accounts) {
+      const host = byId("vaultPulse");
+      if (!host) return;
+      clearNode(host);
+      if (!accounts || !accounts.length) {
+        host.appendChild(elem("span", "pulse-idle-line"));
+        return;
+      }
+      accounts.forEach((account) => {
+        const health = evaluateAccountHealth(account);
+        const dot = elem("span", "pulse-dot " + health.cls);
+        const tip = accountName(account) + " · " + health.label;
+        dot.title = tip;
+        dot.setAttribute("aria-label", tip);
+        host.appendChild(dot);
+      });
     }
 
     function buildQuotaBlock(account) {
-      const box = elem("div", "quota-box");
-      const head = elem("div", "quota-head");
-      const title = elem("span", "quota-title", "额度");
-      head.appendChild(title);
-      box.appendChild(head);
-
+      const box = elem("div", "quota-body");
       if (account.disabled) {
-        title.textContent = "账号额度";
-        head.appendChild(badge("已暂停", "neutral"));
-        box.appendChild(elem("div", "quota-empty", "账号已禁用，启用后会重新查询额度。"));
+        const head = elem("div", "meter-label-row");
+        head.append(elem("span", "meter-title", "账号额度"), badge("已暂停", "neutral"));
+        box.append(head, elem("div", "quota-idle-strip", "账号已禁用，启用后会重新查询额度。"));
         return box;
       }
 
       const quota = account.quota;
       if (!quota) {
-        box.appendChild(elem("div", "quota-empty", account.error ? "额度查询失败，可稍后刷新重试。" : "暂无额度数据。"));
+        box.appendChild(elem("div", "quota-idle-strip", account.error ? "额度查询失败：" + account.error : "暂无额度数据，点击刷新额度重试。"));
         return box;
       }
 
       if (quota.shared) {
-        title.textContent = "企业共享额度";
-        head.appendChild(badge(quota.exceeded ? "已超限" : "共享池", quota.exceeded ? "danger" : "info"));
-        const main = elem("div", "quota-main-row");
-        main.append(elem("span", "quota-value", fmtCredits(quota.remaining)), elem("span", "quota-total", "/ " + fmtCredits(quota.total) + " 积分"));
-        box.appendChild(main);
-        const pct = quota.exceeded ? 0 : clampPercent(quota.remaining, quota.total);
-        const progress = elem("div", "progress");
-        const fill = elem("span", "progress-fill" + (pct < 20 ? " is-low" : (pct < 50 ? " is-medium" : "")));
+        const exhausted = Boolean(quota.exceeded || (Number(quota.total || 0) > 0 && Number(quota.remaining || 0) <= 0));
+        const pct = exhausted ? 0 : clampPercent(quota.remaining, quota.total);
+        const row = elem("div", "meter-row");
+        const labelRow = elem("div", "meter-label-row");
+        labelRow.appendChild(elem("span", "meter-title", "企业共享额度"));
+        const meta = elem("span", "meter-meta");
+        meta.append(
+          elem("span", "meter-credits", fmtCredits(quota.remaining) + " / " + fmtCredits(quota.total)),
+          elem("span", "meter-pct", pct.toFixed(0) + "%")
+        );
+        labelRow.appendChild(meta);
+
+        const track = elem("div", "meter-track");
+        const fill = elem("span", "meter-fill " + (pct <= 10 ? "meter-fill-danger" : (pct <= 30 ? "meter-fill-warning" : "meter-fill-healthy")));
         fill.style.width = pct.toFixed(1) + "%";
-        progress.appendChild(fill);
-        box.appendChild(progress);
-        const metaParts = [];
-        if (quota.used !== null && quota.used !== undefined) metaParts.push("个人已用 " + fmtCredits(quota.used) + " 积分");
-        if (quota.total) metaParts.push("剩余 " + pct.toFixed(0) + "%");
-        if (metaParts.length) box.appendChild(elem("div", "quota-meta", metaParts.join(" · ")));
+        track.appendChild(fill);
+
+        const subRow = elem("div", "meter-sub-row");
+        const left = elem("span", exhausted ? "meter-sub-soon" : "");
+        if (quota.used !== null && quota.used !== undefined) {
+          left.textContent = "个人已用 " + fmtCredits(quota.used) + " 积分";
+        } else {
+          left.textContent = "剩余 " + pct.toFixed(0) + "%";
+        }
+        subRow.append(left, badge(exhausted ? "已超限" : "共享池", exhausted ? "danger" : "info"));
+        row.append(labelRow, track, subRow);
+        box.appendChild(row);
         return box;
       }
 
-      title.textContent = "个人钱包额度";
+      const head = elem("div", "meter-label-row");
+      head.appendChild(elem("span", "meter-title", "个人钱包额度"));
       if (quota.remaining !== null && quota.remaining !== undefined) {
         head.appendChild(badge("可用总额 " + fmtCredits(quota.remaining), "accent"));
       }
+      box.appendChild(head);
+
       const wallets = elem("div", "wallet-grid");
-      const cells = [
-        ["月度订阅", quota.monthly],
-        ["其他积分", quota.longterm],
-        ["每日积分", quota.daily]
-      ];
-      cells.forEach(([label, value]) => {
+      [["月度订阅", quota.monthly], ["其他积分", quota.longterm], ["每日积分", quota.daily]].forEach(([label, value]) => {
         const cell = elem("div", "wallet-cell");
         cell.append(elem("div", "wallet-label", label), elem("div", "wallet-value", fmtCredits(value)));
         wallets.appendChild(cell);
@@ -1701,11 +1946,17 @@
 
     function buildAccountCard(account) {
       const key = accountKey(account);
+      const health = evaluateAccountHealth(account);
       const card = elem("article", "account-card" + (account.disabled ? " is-disabled" : "") + (state.selected.has(key) ? " is-selected" : ""));
       card.dataset.key = key;
+      card.title = "点击查看模型目录";
+      card.addEventListener("click", (event) => {
+        if (event.target && event.target.closest("button, label, input")) return;
+        openModelsModal(account);
+      });
 
       const head = elem("div", "card-head");
-      const checkWrap = elem("div", "card-check");
+      const checkWrap = elem("label", "card-check");
       const checkbox = elem("input", "checkbox");
       checkbox.type = "checkbox";
       checkbox.checked = state.selected.has(key);
@@ -1719,65 +1970,45 @@
       });
       checkWrap.appendChild(checkbox);
 
-      const avatar = elem("div", "avatar", Array.from(accountName(account).trim())[0] || "Q");
       const identity = elem("div", "card-identity");
-      const nameRow = elem("div", "card-name-row");
       const name = elem("div", "card-name", accountName(account));
       name.title = accountName(account);
-      nameRow.appendChild(name);
-      nameRow.appendChild(account.disabled ? badge("已禁用", "neutral", true) : badge("启用中", "success", true));
-      nameRow.appendChild(badge(kindLabel(account.kind), String(account.kind || "").toLowerCase() === "local" ? "purple" : "info"));
-      if (account.plan) nameRow.appendChild(badge(account.plan, "accent"));
-      if (account.unavailable) nameRow.appendChild(badge("不可用", "danger"));
-      if (!account.disabled && account.token_expired) {
-        nameRow.appendChild(badge(refreshTokenUsable(account) ? "令牌待刷新" : "令牌已过期", refreshTokenUsable(account) ? "warning" : "danger"));
-      }
-      identity.append(nameRow, elem("div", "card-sub", account.account_id || account.uid || account.auth_index || "无账号标识"));
-      head.append(checkWrap, avatar, identity);
-
+      identity.appendChild(name);
+      const metaLine = elem("div", "card-meta-line");
+      metaLine.appendChild(elem("span", "", kindLabel(account.kind)));
+      if (account.plan) metaLine.appendChild(badge(account.plan, "neutral"));
+      identity.appendChild(metaLine);
+      const statusBadge = badge(health.label, health.variant, true);
+      statusBadge.title = tokenExpiryText(account);
+      head.append(checkWrap, identity, statusBadge);
       card.appendChild(head);
 
-      if (account.error && !account.disabled) {
-        const errorBox = elem("div", "card-error");
-        errorBox.append(icon("alert", "icon icon-sm"), elem("span", "", account.error));
-        card.appendChild(errorBox);
-      }
-
-      const meta = elem("div", "meta-grid");
-      meta.append(
-        buildMetaItem("Account ID", account.account_id || "", true),
-        buildMetaItem("UID", account.uid || "", true),
-        buildMetaItem("凭证文件", account.name || "", false),
-        buildMetaItem("认证索引", account.auth_index || "", true)
-      );
-      card.appendChild(meta);
       card.appendChild(buildQuotaBlock(account));
 
-      const facts = elem("div", "facts-row");
+      const footer = elem("div", "card-footer");
+      const facts = elem("div", "card-facts");
       const modelChip = elem("span", "fact-chip");
       modelChip.append(icon("cube"), document.createTextNode((Number(account.models) || 0) + " 个模型"));
-      facts.appendChild(modelChip);
-      facts.appendChild(badge(sourceLabel(account.models_source, true), sourceBadgeVariant(account.models_source)));
-      const expiryChip = elem("span", "fact-chip");
-      expiryChip.append(icon("clock"), document.createTextNode(tokenExpiryText(account)));
-      const expiryTitle = [];
-      if (account.expires_at) expiryTitle.push("访问令牌到期：" + fmtDate(account.expires_at));
-      if (account.refresh_expires_at) expiryTitle.push("刷新令牌到期：" + fmtDate(account.refresh_expires_at));
-      if (expiryTitle.length) expiryChip.title = expiryTitle.join("\n");
-      facts.appendChild(expiryChip);
-      card.appendChild(facts);
+      facts.append(modelChip, badge(sourceLabel(account.models_source, true), sourceBadgeVariant(account.models_source)));
 
       const actions = elem("div", "card-actions");
-      const modelsButton = elem("button", "btn btn-secondary btn-sm");
+      const modelsButton = elem("button", "btn btn-secondary btn-card-action");
       modelsButton.type = "button";
-      modelsButton.append(icon("layers", "icon icon-sm"), elem("span", "btn-label", "查看模型"));
-      modelsButton.addEventListener("click", () => openModelsModal(account));
-      const toggleButton = elem("button", "btn btn-sm " + (account.disabled ? "btn-secondary" : "btn-danger-ghost"));
+      modelsButton.append(icon("layers", "icon icon-sm"), elem("span", "btn-label", "模型"));
+      modelsButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openModelsModal(account);
+      });
+      const toggleButton = elem("button", "btn btn-card-action " + (account.disabled ? "btn-secondary" : "btn-danger-ghost"));
       toggleButton.type = "button";
-      toggleButton.append(icon("power", "icon icon-sm"), elem("span", "btn-label", account.disabled ? "启用账号" : "禁用账号"));
-      toggleButton.addEventListener("click", () => toggleAccount(account, toggleButton));
+      toggleButton.append(icon("power", "icon icon-sm"), elem("span", "btn-label", account.disabled ? "启用" : "禁用"));
+      toggleButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleAccount(account, toggleButton);
+      });
       actions.append(modelsButton, toggleButton);
-      card.appendChild(actions);
+      footer.append(facts, actions);
+      card.appendChild(footer);
       return card;
     }
 
@@ -1790,7 +2021,7 @@
       selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visibleKeys.length;
       const exportButton = byId("btnExport");
       exportButton.disabled = state.selected.size === 0;
-      setLabel(exportButton, state.selected.size ? `导出所选 (${state.selected.size})` : "导出所选");
+      setLabel(exportButton, state.selected.size ? "导出 (" + state.selected.size + ")" : "导出");
     }
 
     function toggleSelectAll(checked) {
@@ -2112,7 +2343,7 @@
 
       const title = byId("modelsTitle");
       title.textContent = state.models.label + " · 模型";
-      byId("modelsSubtitle").textContent = "认证索引：" + state.models.authIndex;
+      byId("modelsSubtitle").textContent = "按账号动态发现千问办公模型目录";
       const source = byId("modelsSourceBadge");
       source.className = "badge badge-neutral";
       source.textContent = "加载中";
@@ -2191,7 +2422,7 @@
       summary.appendChild(badge(`共 ${all.length} 个模型`, "neutral"));
       if (query) summary.appendChild(badge(`匹配 ${filtered.length} 个`, "info"));
       if (excluded) summary.appendChild(badge(`已排除 ${excluded} 个`, "danger"));
-      byId("modelsFooter").textContent = `来源：${sourceLabel(data.source, false)} · 认证索引：${data.auth_index || state.models.authIndex}`;
+      byId("modelsFooter").textContent = "来源：" + sourceLabel(data.source, false) + " · 模型前缀：" + (data.prefix ? data.prefix + "/" : "未设置");
 
       if (!filtered.length) {
         const empty = elem("div", "models-loading");

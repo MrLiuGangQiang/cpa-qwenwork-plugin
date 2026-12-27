@@ -13,7 +13,7 @@ import (
 
 const ProviderID = "qwenwork"
 
-var Version = "0.3.0"
+var Version = "0.3.1"
 
 type HostCallFunc func(method string, payload []byte) ([]byte, error)
 
@@ -121,7 +121,7 @@ func (p *Plugin) HandleMethod(method string, raw []byte) (any, error) {
 		p.cancel()
 		return map[string]any{"shutdown": true}, nil
 	case pluginabi.MethodAuthIdentifier:
-		return rpcIdentifierResponse{Identifier: ProviderID, Identifiers: []string{ProviderID}, CredentialProviders: []string{ProviderID}, Entries: []pluginapi.AuthProviderEntry{{Identifier: ProviderID, Name: "Qwenwork"}}}, nil
+		return rpcIdentifierResponse{Identifier: ProviderID, Identifiers: []string{ProviderID}, CredentialProviders: []string{ProviderID}, Entries: []pluginapi.AuthProviderEntry{{Identifier: ProviderID, Name: "QwenWork"}}}, nil
 	case pluginabi.MethodAuthParse:
 		return p.handleAuthParse(raw)
 	case pluginabi.MethodAuthRefresh:
@@ -173,7 +173,7 @@ func (p *Plugin) handleRegister(raw []byte) (any, error) {
 	return rpcRegistration{
 		SchemaVersion: pluginabi.SchemaVersion,
 		Metadata: pluginapi.Metadata{
-			Name:             "CPA QwenWork",
+			Name:             "QwenWork",
 			Version:          Version,
 			Author:           "MrLiuGangQiang",
 			GitHubRepository: "https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin",

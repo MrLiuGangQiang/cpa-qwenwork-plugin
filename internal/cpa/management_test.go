@@ -58,7 +58,7 @@ func TestManagementRegistrationExposesPanelRoutes(t *testing.T) {
 		resources[resource.Path] = resource
 	}
 	panel, ok := resources["/panel"]
-	if !ok || panel.Menu != "CPA QwenWork" || strings.TrimSpace(panel.Description) == "" {
+	if !ok || panel.Menu != "QwenWork" || strings.TrimSpace(panel.Description) == "" {
 		t.Fatalf("panel resource = %#v, ok=%v", panel, ok)
 	}
 	icon, ok := resources["/icon.png"]
@@ -103,10 +103,13 @@ func TestManagementPanelServesStaticHTML(t *testing.T) {
 			t.Fatalf("%s missing CSP frame-ancestors: %q", path, response.Headers.Get("Content-Security-Policy"))
 		}
 		body := string(response.Body)
-		if !strings.Contains(strings.ToLower(body), "<!doctype html>") || !strings.Contains(body, "CPA QwenWork") {
+		if !strings.Contains(strings.ToLower(body), "<!doctype html>") || !strings.Contains(body, "QwenWork") {
 			t.Fatalf("%s did not return the QwenWork panel HTML", path)
 		}
-		for _, marker := range []string{`id="accountsGrid"`, "MGMT_BASE", `id="loginModal"`, `id="modelsModal"`, `id="importModal"`} {
+		if strings.Contains(body, "CPA QwenWork") || strings.Contains(body, "buildMetaItem(") || strings.Contains(body, `class="meta-grid"`) {
+			t.Fatalf("%s still contains removed legacy panel markup", path)
+		}
+		for _, marker := range []string{"overview-strip", `id="accountsGrid"`, "MGMT_BASE", `id="loginModal"`, `id="modelsModal"`, `id="importModal"`} {
 			if !strings.Contains(body, marker) {
 				t.Fatalf("%s missing panel marker %q", path, marker)
 			}
