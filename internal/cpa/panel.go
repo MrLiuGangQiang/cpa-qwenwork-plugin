@@ -40,7 +40,7 @@ func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 	return pluginapi.ManagementRegistrationResponse{
 		Routes: routes,
 		Resources: []pluginapi.ResourceRoute{
-			{Path: "/panel", Menu: "CPA QwenWork", Description: "千问办公账号、额度与模型控制面板"},
+			{Path: "/panel", Menu: "QwenWork", Description: "千问办公账号、额度与模型控制面板"},
 			{Path: "/icon.png", Description: "CPA QwenWork icon"},
 		},
 	}, nil

@@ -58,7 +58,7 @@ func TestManagementRegistrationExposesPanelRoutes(t *testing.T) {
 		resources[resource.Path] = resource
 	}
 	panel, ok := resources["/panel"]
-	if !ok || panel.Menu != "CPA QwenWork" || strings.TrimSpace(panel.Description) == "" {
+	if !ok || panel.Menu != "QwenWork" || strings.TrimSpace(panel.Description) == "" {
 		t.Fatalf("panel resource = %#v, ok=%v", panel, ok)
 	}
 	icon, ok := resources["/icon.png"]

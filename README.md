@@ -68,7 +68,7 @@ CPA 请求
 1. 从 [Releases](https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases) 下载对应平台的压缩包，例如：
 
 ```text
-cpa-qwenwork_0.3.2_linux_amd64.zip
+cpa-qwenwork_0.3.3_linux_amd64.zip
 ```
 
 2. 解压得到平台动态库：
@@ -86,7 +86,7 @@ cpa-qwenwork_0.3.2_linux_amd64.zip
 例如 Linux amd64：
 
 ```text
-<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.2.so
+<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.3.so
 ```
 
 4. 在 `config.yaml` 启用：
@@ -105,7 +105,7 @@ plugins:
 
 ## 独立控制面板
 
-安装并启用插件后，在 CLIProxyAPI 管理端的插件菜单中打开 **CPA QwenWork**，即可进入 **QwenWork 控制面板**：
+安装并启用插件后，在 CPA 侧栏的插件菜单中打开 **QwenWork**，即可进入 **QwenWork 控制面板**：
 
 - 查看每个账号的启用状态、套餐、Token 过期状态、个人钱包或企业共享额度；
 - 通过 OAuth 设备码登录添加账号，支持多账号管理；
@@ -200,7 +200,7 @@ plugins:
 
 | 资源 | 说明 |
 | --- | --- |
-| `/v0/resource/plugins/cpa-qwenwork/panel` | 独立控制面板，菜单名 `CPA QwenWork` |
+| `/v0/resource/plugins/cpa-qwenwork/panel` | 独立控制面板，侧栏菜单名 `QwenWork` |
 | `/v0/resource/plugins/cpa-qwenwork/icon.png` | 插件静态图标 |
 
 以下管理接口均需要 CPA 管理密钥（`Authorization: Bearer <key>` 或 `X-Management-Key`）：
@@ -224,17 +224,17 @@ plugins:
 ```bash
 # Linux
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.2" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.3" \
   -o bin/cpa-qwenwork.so ./cmd/qwenwork-plugin
 
 # macOS
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.2" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.3" \
   -o bin/cpa-qwenwork.dylib ./cmd/qwenwork-plugin
 
 # Windows
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.2" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.3" \
   -o bin/cpa-qwenwork.dll ./cmd/qwenwork-plugin
 ```
 
