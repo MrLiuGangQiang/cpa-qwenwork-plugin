@@ -122,8 +122,10 @@ func (p *Plugin) handleModelForAuth(raw []byte) (any, error) {
 	}
 
 	rules := append([]string{}, req.Host.ExcludedModels[ProviderID]...)
+	cfg := p.Config()
 	rules = append(rules, doc.ExcludedModels...)
-	prefix := strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/")
+	rules = append(rules, cfg.modelRules()...)
+	prefix := cfg.ModelPrefix
 	allModels := buildModelInfos(defs, prefix)
 	models := make([]pluginapi.ModelInfo, 0, len(allModels))
 	for _, model := range allModels {
@@ -131,7 +133,23 @@ func (p *Plugin) handleModelForAuth(raw []byte) (any, error) {
 			models = append(models, model)
 		}
 	}
+	// Advertise an alias only for a model available to this specific account.
+	if cfg.DefaultModel != "" && !excludedID("default", prefix, rules) {
+		for _, m := range models {
+			if m.Name == cfg.DefaultModel {
+				m.ID = strings.TrimPrefix(prefix+"/default", "/")
+				m.Name = "default"
+				m.DisplayName = "默认 · " + m.DisplayName
+				models = append(models, m)
+				break
+			}
+		}
+	}
 	return pluginapi.ModelResponse{Provider: ProviderID, Models: models}, nil
+}
+
+func excludedID(id, prefix string, rules []string) bool {
+	return modelMatchesAnyRule(pluginapi.ModelInfo{ID: strings.TrimPrefix(prefix+"/"+id, "/"), Name: id}, rules)
 }
 
 func modelMatchesAnyRule(model pluginapi.ModelInfo, rules []string) bool {

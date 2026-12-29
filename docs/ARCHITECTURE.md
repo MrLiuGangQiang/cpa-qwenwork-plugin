@@ -112,6 +112,13 @@ executor.request
 | `POST /v0/management/plugins/cpa-qwenwork/transfer/preview` | 校验并脱敏预览待导入凭证 |
 | `POST /v0/management/plugins/cpa-qwenwork/transfer/export` | 导出所选账号的原始凭证 JSON（含令牌） |
 | `POST /v0/management/plugins/cpa-qwenwork/transfer/import` | 导入所选账号，必要时合并已有凭证后保存 |
+| `GET /v0/management/plugins/cpa-qwenwork/updates?refresh=1` | 查询正式发布版本；不带 refresh 时可使用缓存 |
+| `GET /v0/management/plugins/cpa-qwenwork/usage` | 最近 30 天请求统计和余额快照 |
+| `GET /v0/management/plugins/cpa-qwenwork/audit` | 脱敏操作日志 |
+| `POST /v0/management/plugins/cpa-qwenwork/account/models` | 修改单账号规则，字段为 auth_index、model（原始 ID）、excluded（布尔值） |
+| `POST /v0/management/plugins/cpa-qwenwork/account/refresh` | 手动刷新指定 auth_index 的 OAuth 授权 |
+| `POST /v0/management/plugins/cpa-qwenwork/diagnostics` | 对指定 auth_index 运行只读诊断 |
+| `PATCH /v0/management/plugins/cpa-qwenwork/config` | CPA 宿主接口，更新面板可编辑配置 |
 
 ### 6.3 宿主机写入与数据保真
 
@@ -120,12 +127,18 @@ executor.request
 - 导入预览只返回脱敏元数据。写入时补齐 `type/provider/oauth_provider/account_id/auth_kind`；覆盖已有文件时，以现有 JSON 为基底合并导入字段，未在导入内容中出现或为空的 `refresh_token`、`uid`、`origin`、`excluded_models` 等字段会保留。
 - 启停账号、登录保存与批量导入通过互斥锁串行化，避免并发写同一凭证目录。
 
+### 6.4 调度、统计与诊断
+
+- 调度仅在配置 `account_scheduler: round_robin` 或 `credits` 时声明 `scheduler` 能力。`scheduler.pick` 不请求上游、不访问账号文件，只读取 CPA 候选和内存中的健康状态。非千问办公或混合提供商候选不接管；没有合格候选时返回拒绝原因，有冷却时返回最短等待秒数。失败降权限定同优先级，成功清除失败次数。冷却和最近 1 小时的额度状态不落盘。
+- 执行器在非流式返回或流式终止时统一记账，流式连接前失败也计入。`quota.fetch` 和 `dashboard` 共用余额观察逻辑。按北京时间保留 30 天的账号和模型聚合计数与每日最后余额，余额下降仅用于估算，不能归因到某次请求。统计、审计在插件注册时加载，定时合并写入临时文件再原子替换。审计只存固定动作、时间、脱敏标识及结果，不存请求正文和响应载荷。
+- 手动刷新仅适用于官方 OAuth 来源，重新授权通过设备流程绑定账号并核验 UID；读写凭证时保留未知字段。诊断不主动轮换令牌，只返回固定检测项、状态及耗时。版本检查仅向固定 GitHub 发布接口发起独立请求，不带管理密钥。
+
 ## 7. 失败与重试
 
 | 场景 | 行为 |
 |---|---|
 | 票过期 | 401/403 时清缓存并重取一次 |
-| 429 | 原样返回上游错误，调用方退避（免费号 4 次/分钟） |
+| 429 | 转交 CPA 处理并传递 Retry-After；启用插件调度时在冷却结束前不再选择该账号 |
 | 登录态缺失 | `auth_error`，提示先在客户端登录或添加账号 |
 | 上游 5xx | 透传状态码与响应体前 600 字节 |
 
@@ -141,6 +154,10 @@ internal/cpa/executor.go      chat-completions 执行与流式
 internal/cpa/quota.go         额度查询
 internal/cpa/panel.go         管理/资源路由注册与分发
 internal/cpa/account_panel.go 账号、额度、模型、登录与导入导出管理接口
+internal/cpa/account_tools.go 模型开关、刷新、重新授权与诊断
+internal/cpa/scheduler.go     可选账号调度与冷却
+internal/cpa/telemetry.go     统计、余额快照与审计存储
+internal/cpa/updates.go       正式版查询与缓存
 internal/cpa/host_auth.go     host.auth.* 回调封装、文件名校验与导入规范化
 internal/cpa/assets/panel.html 嵌入的静态控制面板页面
 assets/assets.go              嵌入插件图标（面板与插件元数据 Logo 共用）

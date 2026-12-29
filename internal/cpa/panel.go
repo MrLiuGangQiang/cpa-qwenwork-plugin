@@ -23,6 +23,12 @@ var panelHTML []byte
 
 func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 	routes := []pluginapi.ManagementRoute{
+		{Method: http.MethodGet, Path: managementBasePath + "/usage", Description: "Monthly usage and credit history"},
+		{Method: http.MethodGet, Path: managementBasePath + "/audit", Description: "Recent QwenWork administration events"},
+		{Method: http.MethodGet, Path: managementBasePath + "/updates", Description: "Check the current public GitHub release"},
+		{Method: http.MethodPost, Path: managementBasePath + "/diagnostics", Description: "Run read-only account diagnostics"},
+		{Method: http.MethodPost, Path: managementBasePath + "/account/models", Description: "Update an account model exclusion"},
+		{Method: http.MethodPost, Path: managementBasePath + "/account/refresh", Description: "Refresh an OAuth account through the provider"},
 		{Method: http.MethodGet, Path: legacyStatePath, Description: "CPA QwenWork legacy account, quota and model state"},
 		{Method: http.MethodGet, Path: managementBasePath + "/dashboard", Description: "CPA QwenWork account dashboard"},
 		{Method: http.MethodGet, Path: managementBasePath + "/models", Description: "CPA QwenWork per-account models"},
@@ -42,11 +48,18 @@ func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 	}, nil
 }
 
-func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
+func (p *Plugin) handleManagementHandle(raw []byte) (result any, err error) {
 	var req pluginapi.ManagementRequest
 	_ = json.Unmarshal(raw, &req)
 	method := strings.ToUpper(strings.TrimSpace(req.Method))
 	path, query := normalizeManagementPath(req.Path, req.Query)
+	if strings.HasPrefix(path, managementBasePath+"/") {
+		defer func() {
+			if response, ok := result.(pluginapi.ManagementResponse); ok {
+				p.auditManagement(strings.TrimPrefix(path, managementBasePath), query, req.Body, response)
+			}
+		}()
+	}
 
 	switch {
 	case method == http.MethodGet && (path == panelResourcePath || path == "/panel"):
@@ -77,6 +90,18 @@ func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
 	case method == http.MethodGet && (path == legacyStatePath || path == "/api/state"):
 		return p.handlePanelStateResponse(), nil
 
+	case method == http.MethodGet && path == managementBasePath+"/usage":
+		return p.history.report(false), nil
+	case method == http.MethodGet && path == managementBasePath+"/audit":
+		return p.history.report(true), nil
+	case method == http.MethodGet && path == managementBasePath+"/updates":
+		return p.checkUpdate(queryBool(query, "refresh")), nil
+	case method == http.MethodPost && path == managementBasePath+"/diagnostics":
+		return p.diagnoseAccount(req.Body), nil
+	case method == http.MethodPost && path == managementBasePath+"/account/models":
+		return p.updateModelRule(req.Body), nil
+	case method == http.MethodPost && path == managementBasePath+"/account/refresh":
+		return p.refreshAccount(req.Body), nil
 	case method == http.MethodGet && path == managementBasePath+"/dashboard":
 		return p.handleDashboard(query), nil
 
@@ -87,7 +112,7 @@ func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
 		return p.handleAccountDisabled(req.Body), nil
 
 	case method == http.MethodPost && path == managementBasePath+"/login/start":
-		return p.handleLoginStart(), nil
+		return p.handleLoginStart(req.Body), nil
 
 	case method == http.MethodGet && path == managementBasePath+"/login/poll":
 		return p.handleLoginPoll(query), nil
@@ -196,4 +221,82 @@ func (p *Plugin) handlePanelStateResponse() pluginapi.ManagementResponse {
 		}
 	}
 	return managementJSONResponse(http.StatusOK, st)
+}
+
+func (p *Plugin) auditManagement(path string, query url.Values, body []byte, response pluginapi.ManagementResponse) {
+	id := query.Get("auth_index")
+	status := response.StatusCode
+	var action string
+	switch path {
+	case "/dashboard":
+		action = "刷新额度"
+		var summary struct {
+			Accounts []struct {
+				Error string `json:"error"`
+			} `json:"accounts"`
+		}
+		if status == 200 && json.Unmarshal(response.Body, &summary) == nil {
+			for _, item := range summary.Accounts {
+				if item.Error != "" {
+					status = 207
+					break
+				}
+			}
+		}
+	case "/models":
+		if !queryBool(query, "refresh") {
+			return
+		}
+		action = "刷新模型"
+	case "/login/start":
+		action = "发起授权"
+	case "/login/poll":
+		action = "登录授权"
+		var login struct {
+			Status string `json:"status"`
+		}
+		if status == 200 && json.Unmarshal(response.Body, &login) == nil {
+			if login.Status == "pending" {
+				return
+			}
+			if login.Status != "success" {
+				status = 409
+			}
+		}
+	case "/transfer/export":
+		action = "导出账号"
+	case "/transfer/import":
+		action = "导入账号"
+		var result struct {
+			Skipped int `json:"skipped"`
+		}
+		if status == 200 && json.Unmarshal(response.Body, &result) == nil && result.Skipped > 0 {
+			status = 207
+		}
+	case "/updates":
+		action = "检查更新"
+	case "/account/disabled", "/account/models", "/account/refresh", "/diagnostics":
+		var input struct {
+			Index    string `json:"auth_index"`
+			Disabled bool   `json:"disabled"`
+		}
+		_ = json.Unmarshal(body, &input)
+		id = input.Index
+		switch path {
+		case "/account/disabled":
+			action = "启用账号"
+			if input.Disabled {
+				action = "禁用账号"
+			}
+		case "/account/models":
+			action = "修改模型规则"
+		case "/account/refresh":
+			action = "刷新令牌"
+		case "/diagnostics":
+			action = "账号诊断"
+		}
+	default:
+		return
+	}
+	p.history.audit(action, id, status)
 }

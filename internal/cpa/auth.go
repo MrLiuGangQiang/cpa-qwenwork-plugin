@@ -23,10 +23,11 @@ import (
 const deviceFlowTTL = 5 * time.Minute
 
 type loginState struct {
-	verifier  string
-	challenge string
-	machineID string
-	createdAt time.Time
+	reauthIndex string
+	verifier    string
+	challenge   string
+	machineID   string
+	createdAt   time.Time
 }
 
 var (
@@ -64,13 +65,17 @@ func sweepLogins() {
 }
 
 func (p *Plugin) handleAuthLoginStart(raw []byte) (any, error) {
+	return p.startDeviceLogin("")
+}
+
+func (p *Plugin) startDeviceLogin(index string) (any, error) {
 	sweepLogins()
 	verifier, challenge := newPKCE()
 	nonce := newUUID()
 	machineID := newUUID()
 
 	loginMu.Lock()
-	logins[nonce] = &loginState{verifier: verifier, challenge: challenge, machineID: machineID, createdAt: time.Now()}
+	logins[nonce] = &loginState{reauthIndex: index, verifier: verifier, challenge: challenge, machineID: machineID, createdAt: time.Now()}
 	loginMu.Unlock()
 
 	q := url.Values{}
@@ -304,6 +309,7 @@ func (p *Plugin) handleAuthRefresh(raw []byte) (any, error) {
 		doc.RefreshExpiresAt = out.RefreshExpiresAt
 	}
 	doc.UpdatedAt = time.Now().Format(time.RFC3339)
+	doc.LastRefresh = doc.UpdatedAt
 	rawStorage, _ := json.Marshal(doc)
 	next := nextRefresh(doc.ExpiresAt)
 	auth := pluginapi.AuthData{Provider: ProviderID, ID: req.AuthID, Label: firstNonEmpty(doc.Label, "千问办公"), StorageJSON: rawStorage, Metadata: map[string]any{"note": doc.Note}, Attributes: map[string]string{"auth_provider": ProviderID}, NextRefreshAfter: next}

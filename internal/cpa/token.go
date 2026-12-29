@@ -2,7 +2,7 @@ package cpa
 
 import (
 	"bytes"
-	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -37,6 +37,7 @@ type credentialFile struct {
 	RefreshToken     string   `json:"refresh_token"`
 	ExpiresAt        string   `json:"expires_at"`
 	RefreshExpiresAt string   `json:"refresh_token_expires_at"`
+	LastRefresh      string   `json:"qwenwork_last_refresh_at,omitempty"`
 	MachineID        string   `json:"machine_id"`
 	UID              string   `json:"uid"`
 	Email            string   `json:"email"`
@@ -98,8 +99,9 @@ func credentialFromStorage(raw []byte, cfg PluginConfig) (*credential, error) {
 }
 
 func (c *credential) key() string {
-	sum := sha1.Sum([]byte(c.token))
-	return hex.EncodeToString(sum[:8])
+	// A ticket and its upstream base URL belong to a specific origin.
+	sum := sha256.Sum256([]byte(c.origin + "\x00" + c.token))
+	return hex.EncodeToString(sum[:16])
 }
 
 type sessionTicket struct {

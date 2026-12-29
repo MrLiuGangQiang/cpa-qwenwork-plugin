@@ -17,6 +17,8 @@ const (
 	MethodPluginReconfigure = "plugin.reconfigure"
 	MethodPluginShutdown    = "plugin.shutdown"
 
+	MethodSchedulerPick = "scheduler.pick"
+
 	MethodModelStatic  = "model.static"
 	MethodModelForAuth = "model.for_auth"
 
@@ -57,7 +59,8 @@ type Error struct {
 	Retryable bool   `json:"retryable,omitempty"`
 	// HTTPStatus is the HTTP status code (e.g. 401, 403, 429) to surface to the client.
 	// When omitted or 0, CPA defaults to HTTP 500 (internal_server_error).
-	HTTPStatus int `json:"http_status,omitempty"`
+	HTTPStatus        int `json:"http_status,omitempty"`
+	RetryAfterSeconds int `json:"retry_after_seconds,omitempty"`
 }
 
 // Error implements the error interface for Error.

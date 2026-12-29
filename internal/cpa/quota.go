@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginapi"
@@ -168,6 +169,7 @@ func (p *Plugin) handleQuotaFetch(raw []byte) (any, error) {
 	} else {
 		groups = quotaGroups(req.AuthID, acct, wallets)
 	}
+	p.accountCredits(req.AuthID, acct, wallets)
 	var summary []pluginapi.QuotaMetric
 	if len(groups) == 0 {
 		summary = fallbackQuotaSummary(acct)
@@ -432,7 +434,12 @@ func sharedAccountQuotaGroups(acct accountContext, wallets walletsResponse, rese
 	}}}}
 }
 
+// Serialise read/modify/write of the shared wallet baseline across concurrent accounts.
+var baselineMu sync.Mutex
+
 func quotaGroups(authID string, acct accountContext, wallets walletsResponse) []pluginapi.QuotaGroup {
+	baselineMu.Lock()
+	defer baselineMu.Unlock()
 	monthlyRemaining, otherRemaining := walletRemaining(authID, wallets)
 	if monthlyRemaining == nil || otherRemaining == nil {
 		return nil

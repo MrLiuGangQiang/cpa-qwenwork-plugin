@@ -711,3 +711,27 @@ func (r *QuotaFetchResponse) UnmarshalJSON(data []byte) error {
 	}
 	return nil
 }
+
+// Minimal v1 scheduler wire contract. Do not deserialize request headers or credentials.
+type SchedulerPickRequest struct {
+	Provider   string
+	Candidates []SchedulerAuthCandidate
+}
+
+type SchedulerAuthCandidate struct {
+	ID       string
+	Provider string
+	Priority int
+	Status   string
+	Metadata map[string]any
+}
+
+type SchedulerPickResponse struct {
+	Handled                 bool
+	AuthID                  string `json:",omitempty"`
+	Reject                  bool   `json:",omitempty"`
+	RejectCode              string `json:",omitempty"`
+	RejectHTTPStatus        int    `json:",omitempty"`
+	RejectReason            string `json:",omitempty"`
+	RejectRetryAfterSeconds int    `json:",omitempty"`
+}

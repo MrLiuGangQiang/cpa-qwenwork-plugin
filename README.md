@@ -114,6 +114,17 @@ plugins:
 - 启用/禁用账号；当前插件 ABI 没有 `host.auth.delete`，彻底删除仍请在 CPA 凭证页操作；
 - 导入/导出千问办公凭证 JSON，导入前提供脱敏预览，覆盖已有账号时保留未出现在导入内容中的字段。
 
+### 使用与运维
+
+- **概览与账号**：点版本号查看更新说明或立即重查。只在点击时查询公开的 GitHub 正式版，成功结果缓存 6 小时，手动重查最小间隔 10 秒。不自动下载安装。
+- 点账号的「刷新」只重查该账号；「低额度」「将到期」可与搜索组合使用。点总额度查看按时间排序的到期与重置明细。将到期只计算提醒期内的每日积分和其他积分，不计月度或共享池重置。个人账号没有额度上限时，百分比基于观察到的峰值，仅作参考。
+- 「详情」显示访问与刷新令牌的有效期、最后刷新、连续失败和冷却状态。支持手动刷新和重新授权；重新授权必须核对原账号 UID，不能切换为其他账号。本机账号请在客户端重新登录。诊断默认只读，检查凭证、刷新条件、账户、钱包、企业重置和模型目录，报告可下载，不包含账号或令牌。若勾选「诊断时实际刷新令牌并保存」，需要再次确认才会先刷新并写回 CPA。
+- **用量与积分**：按今天、近 7 天或近 30 天查看请求、成功、失败、429、Token、模型分布与各账号的余额趋势。按北京时间分日；每次执行器调用只计一次，流式取最后一份累计用量，不估算未上报的 Token。CPA 自身的重试可能产生多次执行器调用。
+- 积分按查询时的余额采样，每天保存最后余额。估算消耗是相邻 24 小时内快照余额下降的合计，不是账单；到期、重置、其他客户端和同一共享池的多个账号都会影响结果。没有可比较快照时显示「—」。
+- **模型与调度**：保存配置通过 CPA 原生配置 PATCH 接口，仅提交面板可编辑的字段。默认由 CPA 调度；启用轮询或积分优先后，仅在宿主提供的千问办公候选中选取账号，先尊重宿主优先级，再考虑连续失败、余额与上次选择顺序。混合提供商请求仍交给宿主。仅使用最近一小时查询到的额度，重启后需重新查询。不在插件内跨账号重放请求。
+- 在账号「模型」弹窗启用或排除单个模型。不会清除账号通配规则、插件全局规则或其他模型的配置；CPA 自身的排除规则仍然适用。
+- **操作日志**：最近 200 条面板管理操作与配置重载记录。统计和日志保存到运行 CPA 的用户配置目录下的 `cpa-qwenwork/history.json`，按约 2 秒批量写入并在正常退出时保存。可用环境变量 `CPA_QWENWORK_DATA_DIR` 指定独立目录，多实例请分别指定。统计只保存聚合数据、模型 ID 和脱敏账号标识，不保存对话或原始错误。文件不可读时不会覆盖原文件，面板提示仅保留内存记录。
+
 安全边界：`/v0/resource/plugins/cpa-qwenwork/panel` 只返回纯静态 HTML/CSS/JS，不直接读取凭据、不请求千问办公上游，也不在页面源码中内嵌动态数据。账号、额度、模型、登录与导入导出全部通过需要 CPA 管理密钥保护的 `/v0/management/plugins/cpa-qwenwork/...` 接口完成。页面会优先从 CPA 管理端登录态（`cli-proxy-auth`、session/localStorage 或 URL 参数）自动读取 Management Key，也可手动输入。
 
 > 导出的 JSON 包含完整 OAuth 访问令牌、刷新令牌及本机登录目录，请仅在可信设备上保存和传输。
@@ -125,6 +136,13 @@ plugins:
 | `auth_dir` | `%APPDATA%\QwenWorkCN` | 千问办公客户端登录态目录 |
 | `model_prefix` | `qwenwork` | 模型名前缀；留空则使用上游原始模型 ID |
 | `base_url` | 空 | 覆盖换票返回的 MaaS 地址，一般无需填写 |
+| `default_model` | 空 | 默认模型原始 ID，例如 `flash`，启用后可用 `qwenwork/default`（前缀跟随配置） |
+| `model_exclusions` | 空 | 插件全局排除规则字符串，逗号分隔、支持 `*` |
+| `account_scheduler` | `builtin` | 交给 CPA，或选择 `round_robin`（轮询）、`credits`（剩余积分优先） |
+| `cooldown_seconds` | `60` | 429 未提供有效 Retry-After 时的冷却秒数，10–3600 |
+| `quota_refresh_minutes` | `0` | 面板可见且空闲时刷新：0（关闭）、15、30、60 分钟 |
+| `low_credit_percent` | `20` | 低额度提醒百分比，1–100 |
+| `expiry_days` | `7` | 将到期提醒天数，1–90 |
 
 ## 登录与授权
 
@@ -209,14 +227,31 @@ plugins:
 | 方法与路径 | 说明 |
 | --- | --- |
 | `GET /v0/management/cpa-qwenwork/api/state` | 兼容旧版的单账号/摘要状态接口 |
-| `GET /v0/management/plugins/cpa-qwenwork/dashboard` | 全部千问办公账号、额度和模型缓存摘要 |
+| `GET /v0/management/plugins/cpa-qwenwork/dashboard` | 全部千问办公账号、额度和模型缓存摘要；可选 `auth_index` 单独查询 |
+| `GET /v0/management/plugins/cpa-qwenwork/updates?refresh=1` | 查询正式发布版本；不带 refresh 时可使用缓存 |
+| `GET /v0/management/plugins/cpa-qwenwork/usage` | 最近 30 天请求统计和余额快照 |
+| `GET /v0/management/plugins/cpa-qwenwork/audit` | 脱敏操作日志 |
+| `POST /v0/management/plugins/cpa-qwenwork/account/models` | 修改单账号规则，字段为 auth_index、model（原始 ID）、excluded（布尔值） |
+| `POST /v0/management/plugins/cpa-qwenwork/account/refresh` | 手动刷新指定 auth_index 的 OAuth 授权 |
+| `POST /v0/management/plugins/cpa-qwenwork/diagnostics` | 对指定 auth_index 运行只读诊断 |
+| `PATCH /v0/management/plugins/cpa-qwenwork/config` | CPA 宿主接口，更新面板可编辑配置 |
 | `GET /v0/management/plugins/cpa-qwenwork/models?auth_index=<idx>&refresh=1` | 按账号发现模型目录；`refresh=1` 跳过缓存重新请求上游 |
 | `POST /v0/management/plugins/cpa-qwenwork/account/disabled` | 启用或禁用账号，写入宿主机认证文件 |
-| `POST /v0/management/plugins/cpa-qwenwork/login/start` | 发起 OAuth 设备码登录 |
+| `POST /v0/management/plugins/cpa-qwenwork/login/start` | 发起 OAuth 设备码登录；传 `auth_index` 时为指定账号重新授权 |
 | `GET /v0/management/plugins/cpa-qwenwork/login/poll?state=<state>` | 轮询登录状态，成功后保存凭证到 CPA |
 | `POST /v0/management/plugins/cpa-qwenwork/transfer/preview` | 脱敏预览待导入凭证 |
 | `POST /v0/management/plugins/cpa-qwenwork/transfer/export` | 导出所选账号的完整凭证 JSON |
 | `POST /v0/management/plugins/cpa-qwenwork/transfer/import` | 导入所选账号，覆盖时保留现有字段 |
+
+## 测试
+
+```bash
+go vet ./...
+go test ./...
+node --test internal/cpa/assets/panel.test.cjs
+```
+
+面板测试使用 Node.js 内置测试器，不安装 npm 依赖、不启动浏览器。
 
 ## 构建
 

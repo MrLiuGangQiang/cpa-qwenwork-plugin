@@ -34,6 +34,12 @@ type accountQuotaSummary struct {
 }
 
 type dashboardAccount struct {
+	StatsKey         string               `json:"stats_key"`
+	LastRefresh      string               `json:"last_refresh,omitempty"`
+	CanRefresh       bool                 `json:"can_refresh"`
+	CanReauthorize   bool                 `json:"can_reauthorize"`
+	CooldownUntil    string               `json:"cooldown_until,omitempty"`
+	Failures         int                  `json:"failures,omitempty"`
 	AuthIndex        string               `json:"auth_index"`
 	ID               string               `json:"id,omitempty"`
 	Name             string               `json:"name"`
@@ -58,6 +64,7 @@ type dashboardAccount struct {
 }
 
 type dashboardResponse struct {
+	Settings    map[string]any     `json:"settings"`
 	Version     string             `json:"version"`
 	ModelPrefix string             `json:"model_prefix"`
 	AuthDir     string             `json:"auth_dir"`
@@ -75,6 +82,7 @@ type managementModel struct {
 	Vision        bool   `json:"vision"`
 	Reasoning     bool   `json:"reasoning"`
 	Excluded      bool   `json:"excluded"`
+	Locked        bool   `json:"locked,omitempty"`
 }
 
 type accountModelsResponse struct {
@@ -121,6 +129,7 @@ func (p *Plugin) buildDashboard(query url.Values) (dashboardResponse, error) {
 
 	cfg := p.Config()
 	return dashboardResponse{
+		Settings:    cfg.panelSettings(),
 		Version:     Version,
 		ModelPrefix: strings.Trim(strings.TrimSpace(cfg.ModelPrefix), "/"),
 		AuthDir:     cfg.AuthDir,
@@ -143,7 +152,9 @@ func (p *Plugin) handleDashboard(query url.Values) pluginapi.ManagementResponse 
 
 func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashboardAccount {
 	authIndex := firstNonEmpty(entry.AuthIndex, entry.ID)
+	id := firstNonEmpty(entry.ID, authIndex)
 	account := dashboardAccount{
+		StatsKey:      statsKey(id),
 		AuthIndex:     authIndex,
 		ID:            entry.ID,
 		Name:          entry.Name,
@@ -154,6 +165,10 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 		StatusMessage: entry.StatusMessage,
 		Models:        len(modelDefs),
 		ModelsSource:  "fallback",
+	}
+	account.CooldownUntil, account.Failures = p.routing.health(id)
+	if !entry.LastRefresh.IsZero() {
+		account.LastRefresh = entry.LastRefresh.Format(time.RFC3339)
 	}
 	if authIndex == "" {
 		account.Error = "宿主未返回 auth_index"
@@ -184,7 +199,15 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 	account.ExpiresAt = doc.ExpiresAt
 	account.RefreshExpiresAt = doc.RefreshExpiresAt
 	account.TokenExpired = credentialTokenExpired(doc.ExpiresAt)
+	account.CanRefresh = officialAccount(doc) && doc.RefreshToken != "" && !credentialTokenExpired(doc.RefreshExpiresAt)
+	account.CanReauthorize = officialAccount(doc) && doc.UID != ""
+	if refreshed, err := time.Parse(time.RFC3339, doc.LastRefresh); err == nil && refreshed.After(entry.LastRefresh) {
+		account.LastRefresh = doc.LastRefresh
+	}
 
+	if account.Disabled {
+		return account
+	}
 	cred, err := credentialFromStorage(record.RawJSON, p.Config())
 	if err != nil {
 		account.Error = "凭证不可用: " + err.Error()
@@ -194,10 +217,6 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 		account.Models = len(defs)
 		account.ModelsSource = "cache"
 	}
-	if account.Disabled {
-		return account
-	}
-
 	acct, wallets, err := fetchQuotaData(p, cred)
 	if err != nil {
 		account.Error = err.Error()
@@ -205,6 +224,24 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 	}
 	account.Plan = strings.TrimSpace(acct.Data.Plan.Name)
 	now := time.Now()
+	account.Quota = p.accountCredits(id, acct, wallets)
+	if account.Quota.Shared {
+		account.Quota.NextResetAt = p.fetchEnterpriseResetAt(cred)
+		if account.Quota.NextResetAt == "" {
+			account.Quota.NextResetAt = resolveMonthlyResetTime(acct, wallets, now)
+		}
+	} else {
+		account.Quota.DailyExpiresAt, account.Quota.LongtermExpiresAt = personalBucketResetTimes(wallets, now)
+		account.Quota.MonthlyResetAt = resolveMonthlyResetTime(acct, wallets, now)
+		if account.Quota.Longterm != nil && *account.Quota.Longterm > 0 && account.Quota.LongtermExpiresAt != "" {
+			account.Quota.ExpiringCredits = account.Quota.Longterm
+			account.Quota.ExpiringAt = account.Quota.LongtermExpiresAt
+		}
+	}
+	return account
+}
+
+func (p *Plugin) accountCredits(id string, acct accountContext, wallets walletsResponse) *accountQuotaSummary {
 	shared := hasSharedAccountQuota(acct, wallets)
 	summary := &accountQuotaSummary{
 		Remaining: acct.Data.Quota.Remaining,
@@ -217,10 +254,6 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 		Longterm:  wallets.Data.LongtermCredits.TotalBalance,
 	}
 	if shared {
-		summary.NextResetAt = p.fetchEnterpriseResetAt(cred)
-		if summary.NextResetAt == "" {
-			summary.NextResetAt = resolveMonthlyResetTime(acct, wallets, now)
-		}
 		remaining := nonNegativeFloat(summary.Remaining)
 		if summary.Exceeded {
 			remaining = 0
@@ -229,29 +262,32 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 		summary.CreditRemaining = &remaining
 		summary.CreditTotal = &total
 	} else {
-		summary.DailyExpiresAt, summary.LongtermExpiresAt = personalBucketResetTimes(wallets, now)
-		summary.MonthlyResetAt = resolveMonthlyResetTime(acct, wallets, now)
-		baselineID := firstNonEmpty(entry.ID, authIndex)
-		if remaining, total, ok := personalCreditTotals(baselineID, wallets); ok {
-			if total <= 0 {
+		if remaining, total, ok := personalCreditTotals(id, wallets); ok {
+			if summary.Remaining != nil && (summary.Monthly == nil || summary.Longterm == nil || summary.Daily == nil) {
+				remaining = nonNegativeFloat(summary.Remaining)
+				total = max(total, remaining)
+			}
+			if nonNegativeFloat(summary.Total) > 0 {
 				total = nonNegativeFloat(summary.Total)
 			}
 			summary.CreditRemaining = &remaining
 			summary.CreditTotal = &total
-		} else if summary.Remaining != nil || summary.Total != nil {
+		} else if summary.Remaining != nil {
 			remaining := nonNegativeFloat(summary.Remaining)
 			total := nonNegativeFloat(summary.Total)
 			summary.CreditRemaining = &remaining
 			summary.CreditTotal = &total
 		}
-		if summary.Longterm != nil && *summary.Longterm > 0 && summary.LongtermExpiresAt != "" {
-			expiring := *summary.Longterm
-			summary.ExpiringCredits = &expiring
-			summary.ExpiringAt = summary.LongtermExpiresAt
+	}
+	now := time.Now()
+	p.routing.observe(id, summary, now)
+	if summary.CreditRemaining != nil {
+		peak := p.history.snapshot(id, *summary.CreditRemaining, shared, now)
+		if !shared && nonNegativeFloat(summary.Total) == 0 && peak > nonNegativeFloat(summary.CreditTotal) {
+			summary.CreditTotal = &peak
 		}
 	}
-	account.Quota = summary
-	return account
+	return summary
 }
 
 func nonNegativeFloat(value *float64) float64 {
@@ -269,7 +305,9 @@ func personalCreditTotals(authID string, wallets walletsResponse) (remaining flo
 	if monthly == nil && longterm == nil && daily == nil {
 		return 0, 0, false
 	}
+	baselineMu.Lock()
 	baseline := loadBaseline()
+	baselineMu.Unlock()
 	accumulate := func(key string, value *float64) {
 		if value == nil || *value < 0 {
 			return
@@ -311,7 +349,7 @@ func (p *Plugin) handleAccountModels(query url.Values) pluginapi.ManagementRespo
 	}
 	cred, err := credentialFromStorage(record.RawJSON, p.Config())
 	if err != nil {
-		return managementErrorResponse(http.StatusUnauthorized, "凭证不可用: "+err.Error())
+		return managementErrorResponse(http.StatusBadGateway, "账号凭证不可用，请检查登录状态")
 	}
 	if queryBool(query, "refresh") {
 		p.invalidateModelCatalog(cred)
@@ -324,7 +362,9 @@ func (p *Plugin) handleAccountModels(query url.Values) pluginapi.ManagementRespo
 		source = "cached"
 	}
 
-	prefix := strings.Trim(strings.TrimSpace(p.Config().ModelPrefix), "/")
+	cfg := p.Config()
+	prefix := cfg.ModelPrefix
+	globalRules := cfg.modelRules()
 	models := make([]managementModel, 0, len(defs))
 	for _, def := range defs {
 		ctxLen := def.ContextLength
@@ -339,7 +379,14 @@ func (p *Plugin) handleAccountModels(query url.Values) pluginapi.ManagementRespo
 		if prefix != "" {
 			id = prefix + "/" + def.ID
 		}
-		excluded := modelMatchesAnyRule(pluginapi.ModelInfo{ID: id, Name: def.ID}, record.Doc.ExcludedModels)
+		locked := excludedID(def.ID, prefix, globalRules)
+		for _, rule := range record.Doc.ExcludedModels {
+			if strings.Contains(rule, "*") && excludedID(def.ID, prefix, []string{rule}) {
+				locked = true
+				break
+			}
+		}
+		excluded := locked || excludedID(def.ID, prefix, record.Doc.ExcludedModels)
 		models = append(models, managementModel{
 			ID:            id,
 			RawID:         def.ID,
@@ -350,6 +397,7 @@ func (p *Plugin) handleAccountModels(query url.Values) pluginapi.ManagementRespo
 			Vision:        def.Vision,
 			Reasoning:     def.Reasoning,
 			Excluded:      excluded,
+			Locked:        locked,
 		})
 	}
 	return managementJSONResponse(http.StatusOK, accountModelsResponse{
@@ -383,21 +431,11 @@ func (p *Plugin) handleAccountDisabled(body []byte) pluginapi.ManagementResponse
 	if !credentialIsQwenWork(record.Doc) {
 		return managementErrorResponse(http.StatusBadRequest, "该凭证不属于千问办公")
 	}
-	var object map[string]any
-	if err := json.Unmarshal(record.RawJSON, &object); err != nil || object == nil {
-		return managementErrorResponse(http.StatusBadRequest, "凭证 JSON 格式无效")
-	}
-	object["disabled"] = *req.Disabled
-	updated, err := json.Marshal(object)
-	if err != nil {
-		return managementErrorResponse(http.StatusInternalServerError, "保存失败")
-	}
-	fileName := firstNonEmpty(credentialBaseName(record.Name), credentialBaseName(record.Path))
-	if fileName == "" {
+	if record.Name == "" {
 		return managementErrorResponse(http.StatusBadGateway, "宿主未返回凭证文件名，无法保存账号状态")
 	}
-	if err := p.hostAuthSave(fileName, updated); err != nil {
-		return managementErrorResponse(http.StatusBadGateway, "保存账号状态失败: "+err.Error())
+	if err := p.saveAccountPatch(record, map[string]any{"disabled": *req.Disabled}); err != nil {
+		return managementErrorResponse(http.StatusBadGateway, "保存账号状态失败")
 	}
 	if *req.Disabled {
 		if cred, err := credentialFromStorage(record.RawJSON, p.Config()); err == nil {
@@ -412,8 +450,20 @@ func (p *Plugin) handleAccountDisabled(body []byte) pluginapi.ManagementResponse
 	})
 }
 
-func (p *Plugin) handleLoginStart() pluginapi.ManagementResponse {
-	result, err := p.handleAuthLoginStart(nil)
+func (p *Plugin) handleLoginStart(body []byte) pluginapi.ManagementResponse {
+	var req struct {
+		Index string `json:"auth_index"`
+	}
+	if len(body) > 0 && decodeManagementBody(body, &req) != nil {
+		return managementErrorResponse(400, "登录请求格式无效")
+	}
+	if req.Index != "" {
+		record, err := p.editableAccount(req.Index)
+		if err != nil || !officialAccount(record.Doc) || record.Doc.UID == "" {
+			return managementErrorResponse(409, "该账号无法验证原身份，请使用添加账号")
+		}
+	}
+	result, err := p.startDeviceLogin(req.Index)
 	if err != nil {
 		return managementErrorResponse(http.StatusBadGateway, "发起登录失败: "+err.Error())
 	}
@@ -438,6 +488,12 @@ func (p *Plugin) handleLoginPoll(query url.Values) pluginapi.ManagementResponse 
 	if err != nil {
 		return managementErrorResponse(http.StatusInternalServerError, "登录请求编码失败")
 	}
+	loginMu.Lock()
+	target := ""
+	if st := logins[state]; st != nil {
+		target = st.reauthIndex
+	}
+	loginMu.Unlock()
 	result, err := p.handleAuthLoginPoll(pollRequest)
 	if err != nil {
 		return managementErrorResponse(http.StatusBadGateway, "轮询登录失败: "+err.Error())
@@ -469,9 +525,22 @@ func (p *Plugin) handleLoginPoll(query url.Values) pluginapi.ManagementResponse 
 		return managementErrorResponse(http.StatusBadGateway, "登录成功，但凭证格式无效: "+err.Error())
 	}
 	p.accountOpMu.Lock()
-	saveErr := p.hostAuthSave(fileName, normalized)
+	var saveErr error
+	if target != "" {
+		var record hostAuthRecord
+		record, saveErr = p.editableAccount(target)
+		if saveErr == nil {
+			fileName = record.Name
+			saveErr = p.replaceOAuth(record, doc, true)
+		}
+	} else {
+		saveErr = p.hostAuthSave(fileName, normalized)
+	}
 	p.accountOpMu.Unlock()
 	if saveErr != nil {
+		if target != "" {
+			return managementErrorResponse(http.StatusConflict, saveErr.Error())
+		}
 		return managementErrorResponse(http.StatusBadGateway, "登录成功，但保存到 CPA 失败: "+saveErr.Error())
 	}
 	return managementJSONResponse(http.StatusOK, map[string]any{

@@ -116,7 +116,7 @@ func cliproxyPluginCall(method *C.char, reqPtr *C.uint8_t, reqLen C.size_t, resp
 	result, err := safeHandleMethod(methodName, raw)
 	if err != nil {
 		if pluginErr, ok := err.(*pluginabi.Error); ok && pluginErr != nil {
-			rawErr, _ := pluginabi.NewErrorEnvelope(pluginErr.Code, pluginErr.Message, pluginErr.HTTPStatus)
+			rawErr, _ := json.Marshal(pluginabi.Envelope{OK: false, Error: pluginErr})
 			writeResponse(resp, rawErr)
 			return 0
 		}

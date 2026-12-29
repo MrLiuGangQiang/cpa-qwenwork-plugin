@@ -22,6 +22,12 @@ func TestManagementRegistrationExposesPanelRoutes(t *testing.T) {
 		t.Fatalf("expected ManagementRegistrationResponse, got %T", result)
 	}
 	want := map[string]string{
+		http.MethodGet + " " + managementBasePath + "/usage":             "usage",
+		http.MethodGet + " " + managementBasePath + "/audit":             "audit",
+		http.MethodGet + " " + managementBasePath + "/updates":           "updates",
+		http.MethodPost + " " + managementBasePath + "/diagnostics":      "diagnostics",
+		http.MethodPost + " " + managementBasePath + "/account/models":   "account/models",
+		http.MethodPost + " " + managementBasePath + "/account/refresh":  "account/refresh",
 		http.MethodGet + " " + legacyStatePath:                           "state",
 		http.MethodGet + " " + managementBasePath + "/dashboard":         "dashboard",
 		http.MethodGet + " " + managementBasePath + "/models":            "models",

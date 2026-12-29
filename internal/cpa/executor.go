@@ -81,7 +81,7 @@ func normalizeSSELineResponseModel(line []byte, model string) []byte {
 
 func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON []byte) (*http.Response, error) {
 	cfg := p.Config()
-	clean := CleanModelName(model, cfg.ModelPrefix)
+	clean := cfg.resolveModel(model)
 	if strings.TrimSpace(clean) == "" {
 		return nil, pluginabi.NewError("model_not_found", "unknown qwenwork model: "+model, http.StatusNotFound)
 	}
@@ -91,6 +91,18 @@ func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON
 	var body map[string]any
 	if err := json.Unmarshal(payload, &body); err != nil {
 		return nil, pluginabi.NewError("invalid_request", "payload is not a JSON object: "+err.Error(), http.StatusBadRequest)
+	}
+	if body == nil {
+		return nil, pluginabi.NewError("invalid_request", "empty JSON object", 400)
+	}
+	var doc credentialFile
+	_ = json.Unmarshal(storageJSON, &doc)
+	if doc.Disabled {
+		return nil, pluginabi.NewError("auth_disabled", "账号已禁用", 403)
+	}
+	rules := append(cfg.modelRules(), doc.ExcludedModels...)
+	if excludedID(clean, cfg.ModelPrefix, rules) || excludedID(CleanModelName(model, cfg.ModelPrefix), cfg.ModelPrefix, rules) {
+		return nil, pluginabi.NewError("model_not_found", "模型已排除", 404)
 	}
 	body["model"] = clean
 	raw, err := json.Marshal(body)
@@ -144,11 +156,14 @@ func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON
 	return nil, pluginabi.NewError("auth_error", "上游鉴权失败", http.StatusUnauthorized)
 }
 
-func (p *Plugin) handleExecute(raw []byte) (any, error) {
+func (p *Plugin) handleExecute(raw []byte) (result any, err error) {
 	var req pluginapi.ExecutorRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		return nil, fmt.Errorf("decode executor.execute: %w", err)
 	}
+	model := p.Config().resolveModel(req.Model)
+	var tokens *int64
+	defer func() { p.finishExecution(req.AuthID, model, err, tokens) }()
 	payload := req.Payload
 	if len(payload) == 0 {
 		payload = req.OriginalRequest
@@ -163,15 +178,16 @@ func (p *Plugin) handleExecute(raw []byte) (any, error) {
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, pluginabi.NewError("upstream_error", truncate(string(body), 600), resp.StatusCode)
+		return nil, upstreamError(resp, body, p.Config().CooldownSeconds)
 	}
+	tokens = reportedTokens(body)
 	body, err = filterCompletionThoughts(body)
 	if err != nil {
 		outputErr := pluginabi.NewError("upstream_invalid_output", err.Error(), http.StatusBadGateway)
 		outputErr.Retryable = true
 		return nil, outputErr
 	}
-	body = normalizeResponseModel(body, CleanModelName(req.Model, p.Config().ModelPrefix))
+	body = normalizeResponseModel(body, model)
 	headers := http.Header{}
 	if ct := resp.Header.Get("content-type"); ct != "" {
 		headers.Set("content-type", ct)
@@ -179,11 +195,17 @@ func (p *Plugin) handleExecute(raw []byte) (any, error) {
 	return pluginapi.ExecutorResponse{Payload: body, Headers: headers}, nil
 }
 
-func (p *Plugin) handleExecuteStream(raw []byte) (any, error) {
+func (p *Plugin) handleExecuteStream(raw []byte) (result any, err error) {
 	var req rpcExecutorRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		return nil, fmt.Errorf("decode executor.execute_stream: %w", err)
 	}
+	responseModel := p.Config().resolveModel(req.Model)
+	defer func() {
+		if err != nil {
+			p.finishExecution(req.AuthID, responseModel, err, nil)
+		}
+	}()
 	payload := req.Payload
 	if len(payload) == 0 {
 		payload = req.OriginalRequest
@@ -195,7 +217,7 @@ func (p *Plugin) handleExecuteStream(raw []byte) (any, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		resp.Body.Close()
-		return nil, pluginabi.NewError("upstream_error", truncate(string(body), 600), resp.StatusCode)
+		return nil, upstreamError(resp, body, p.Config().CooldownSeconds)
 	}
 
 	headers := http.Header{}
@@ -206,45 +228,49 @@ func (p *Plugin) handleExecuteStream(raw []byte) (any, error) {
 	if streamID == "" {
 		streamID = newUUID()
 	}
-	responseModel := CleanModelName(req.Model, p.Config().ModelPrefix)
 	go func() {
-		defer resp.Body.Close()
-		reader := bufio.NewReaderSize(resp.Body, 32*1024)
-		filter := newThoughtFilter()
-		for {
-			line, err := reader.ReadBytes('\n')
-			if len(line) > 0 {
-				filtered, filterErr := filter.filterSSELine(line)
-				if filterErr != nil {
-					outputErr := pluginabi.NewError("upstream_invalid_output", filterErr.Error(), http.StatusBadGateway)
-					outputErr.Retryable = true
-					_ = p.closeStream(streamID, outputErr)
-					return
-				}
-				for _, chunk := range filtered {
-					chunk = normalizeSSELineResponseModel(chunk, responseModel)
-					if emitErr := p.emitStreamChunk(streamID, chunk); emitErr != nil {
-						_ = p.closeStream(streamID, emitErr)
-						return
-					}
-				}
-			}
-			if err != nil {
-				if pending := filter.flushSSEChunk(); len(pending) > 0 {
-					pending = normalizeSSELineResponseModel(pending, responseModel)
-					if emitErr := p.emitStreamChunk(streamID, pending); emitErr != nil {
-						_ = p.closeStream(streamID, emitErr)
-						return
-					}
-				}
-				if err != io.EOF {
-					_ = p.closeStream(streamID, err)
-				} else {
-					_ = p.closeStream(streamID, nil)
-				}
-				return
-			}
-		}
+		tokens, streamErr := p.forwardStream(resp, streamID, responseModel)
+		p.finishExecution(req.AuthID, responseModel, streamErr, tokens)
+		_ = p.closeStream(streamID, streamErr)
 	}()
 	return rpcExecutorStreamResponse{Headers: headers}, nil
+}
+
+func (p *Plugin) forwardStream(resp *http.Response, streamID, responseModel string) (*int64, error) {
+	defer resp.Body.Close()
+	var tokens *int64
+	reader := bufio.NewReaderSize(resp.Body, 32*1024)
+	filter := newThoughtFilter()
+	for {
+		line, err := reader.ReadBytes('\n')
+		if len(line) > 0 {
+			if n := reportedTokens(line); n != nil {
+				tokens = n
+			}
+			filtered, filterErr := filter.filterSSELine(line)
+			if filterErr != nil {
+				outputErr := pluginabi.NewError("upstream_invalid_output", filterErr.Error(), http.StatusBadGateway)
+				outputErr.Retryable = true
+				return tokens, outputErr
+			}
+			for _, chunk := range filtered {
+				chunk = normalizeSSELineResponseModel(chunk, responseModel)
+				if emitErr := p.emitStreamChunk(streamID, chunk); emitErr != nil {
+					return tokens, emitErr
+				}
+			}
+		}
+		if err != nil {
+			if pending := filter.flushSSEChunk(); len(pending) > 0 {
+				pending = normalizeSSELineResponseModel(pending, responseModel)
+				if emitErr := p.emitStreamChunk(streamID, pending); emitErr != nil {
+					return tokens, emitErr
+				}
+			}
+			if err != io.EOF {
+				return tokens, err
+			}
+			return tokens, nil
+		}
+	}
 }

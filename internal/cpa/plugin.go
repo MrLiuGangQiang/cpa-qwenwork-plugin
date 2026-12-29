@@ -54,6 +54,9 @@ type Plugin struct {
 	modelCache map[string]cachedModelCatalog
 
 	accountOpMu sync.Mutex
+	history     historyStore
+	routing     routingState
+	updates     releaseCache
 }
 
 func NewPlugin(hostCall HostCallFunc) *Plugin {
@@ -113,12 +116,22 @@ func (p *Plugin) Config() PluginConfig {
 
 func (p *Plugin) HandleMethod(method string, raw []byte) (any, error) {
 	switch method {
-	case pluginabi.MethodPluginRegister, pluginabi.MethodPluginReconfigure:
+	case pluginabi.MethodPluginRegister:
+		p.history.open(historyPath())
 		return p.handleRegister(raw)
+	case pluginabi.MethodPluginReconfigure:
+		result, err := p.handleRegister(raw)
+		if err == nil {
+			p.history.audit("配置重载", "", 200)
+		}
+		return result, err
+	case pluginabi.MethodSchedulerPick:
+		return p.handleSchedulerPick(raw)
 	case pluginabi.MethodPluginQuiesce:
 		return map[string]any{"quiesced": true}, nil
 	case pluginabi.MethodPluginShutdown:
 		p.cancel()
+		p.history.close()
 		return map[string]any{"shutdown": true}, nil
 	case pluginabi.MethodAuthIdentifier:
 		return rpcIdentifierResponse{Identifier: ProviderID, Identifiers: []string{ProviderID}, CredentialProviders: []string{ProviderID}, Entries: []pluginapi.AuthProviderEntry{{Identifier: ProviderID, Name: "QwenWork"}}}, nil
@@ -180,11 +193,19 @@ func (p *Plugin) handleRegister(raw []byte) (any, error) {
 			Logo:             "https://raw.githubusercontent.com/MrLiuGangQiang/cpa-qwenwork-plugin/main/assets/icon.png",
 			ConfigFields: []pluginapi.ConfigField{
 				{Name: "auth_dir", Type: pluginapi.ConfigFieldTypeString, Default: DefaultAuthDir(), Description: "千问办公客户端登录态目录（含 auth-v2.dat 与 Local State）"},
-				{Name: "model_prefix", Type: pluginapi.ConfigFieldTypeString, Default: "", Description: "模型名前缀，例如 qwenwork"},
+				{Name: "model_prefix", Type: pluginapi.ConfigFieldTypeString, Default: "qwenwork", Description: "模型名前缀，例如 qwenwork"},
+				{Name: "default_model", Type: pluginapi.ConfigFieldTypeString, Default: "", Description: "default 别名指向的模型 ID"},
+				{Name: "model_exclusions", Type: pluginapi.ConfigFieldTypeString, Default: "", Description: "全局模型排除规则，逗号分隔"},
+				{Name: "account_scheduler", Type: pluginapi.ConfigFieldTypeString, Default: "builtin", Description: "调度策略：builtin / round_robin / credits"},
+				{Name: "cooldown_seconds", Type: pluginapi.ConfigFieldTypeString, Default: "60", Description: "上游未给出 Retry-After 时的 429 冷却秒数"},
+				{Name: "quota_refresh_minutes", Type: pluginapi.ConfigFieldTypeString, Default: "0", Description: "面板刷新间隔：0 / 15 / 30 / 60 分钟"},
+				{Name: "low_credit_percent", Type: pluginapi.ConfigFieldTypeString, Default: "20", Description: "低额度提醒百分比"},
+				{Name: "expiry_days", Type: pluginapi.ConfigFieldTypeString, Default: "7", Description: "到期提醒天数"},
 				{Name: "base_url", Type: pluginapi.ConfigFieldTypeString, Default: "", Description: "覆盖 MaaS 上游地址，留空使用换票返回值"},
 			},
 		},
 		Capabilities: rpcCapabilities{
+			Scheduler:             p.Config().useScheduler(),
 			ModelProvider:         true,
 			AuthProvider:          true,
 			Executor:              true,

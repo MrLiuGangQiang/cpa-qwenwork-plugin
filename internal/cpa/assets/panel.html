@@ -776,6 +776,68 @@
       .account-row { padding: 10px 12px; }
       .row-status { gap: 5px; }
     }
+    button.nav-tab, #valCreditsDesc { border: 0; background: transparent; cursor: pointer; }
+    .version-pill { cursor: pointer; }
+    .version-pill:hover, #valCreditsDesc:hover, button.nav-tab:hover { color: var(--accent-strong); }
+    .nav-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .nav-tab.active::after { bottom: 0; }
+    #valCreditsDesc { padding: 0; text-align: left; }
+    #valCreditsDesc::after { content: "  ↗"; color: var(--text-3); }
+    .workbench-left .search-box { width: 200px; }
+    .card-actions .btn { padding-inline: 9px; }
+    .card-meta-line .token-hint { font-size: 10.5px; }
+    .card-meta-line .urgent { color: var(--warning); }
+    .account-card .card-footer { flex-wrap: wrap; }
+    .account-card .card-facts { flex-wrap: wrap; min-width: 78px; flex-basis: 78px; }
+    .account-card .card-actions { margin-left: auto; flex-wrap: wrap; }
+    .card-meta-line .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .segment.has-alert .segment-count { color: var(--warning); background: var(--warning-soft); }
+    .section-heading, .section-controls { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; min-width: 0; }
+    .section-heading { justify-content: space-between; margin: 14px 0; }
+    .section-controls { gap: 7px; }
+    .section-controls .text-input { width: auto; max-width: min(220px, 75vw); height: 29px; font-size: 12px; }
+    .section-heading h2 { margin: 0; font-size: 18px; }
+    .sheet, .figures { background: var(--surface); border: 1px solid var(--border); border-radius: 15px; box-shadow: var(--shadow-xs); margin: 12px 0; min-width: 0; }
+    .sheet { padding: 16px 18px; }
+    .sheet h3 { font-size: 14px; margin: 0 0 12px; }
+    .sheet .section-heading { margin: 0 0 12px; }
+    .section-heading h3 { margin: 0; }
+    .subtle { color: var(--text-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+    .sheet p:last-child { margin-bottom: 0; }
+    .settings-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .settings-grid label { color: var(--text-2); font-weight: 600; font-size: 12px; }
+    .settings-grid .wide { grid-column: 1 / -1; }
+    .settings-grid .text-input { margin-top: 6px; font-weight: 500; font-size: 13px; }
+    .alerts-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .figures { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; overflow: hidden; background: var(--border); }
+    .figure { background: var(--surface); padding: 15px 18px; min-width: 0; }
+    .figure strong { display: block; margin-top: 6px; font: 650 22px/1.3 var(--font-mono); overflow-wrap: anywhere; }
+    .figure small { color: var(--text-2); font-size: 11.5px; }
+    .table-wrap { overflow-x: auto; }
+    .report-table { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 1.5; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .report-table td, .report-table th { padding: 10px 9px; }
+    .report-table th { background: var(--surface-2); color: var(--text-2); font-weight: 600; }
+    .report-table td { border-bottom: 1px solid var(--border); max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+    .report-table :is(th,td):first-child { text-align: left; }
+    .report-table tr:last-child td { border-bottom: 0; }
+    .trend-chart { display: flex; gap: clamp(3px, 1vw, 11px); align-items: stretch; overflow-x: auto; min-height: 170px; margin: 14px 0; }
+    .trend-day { flex: 1 0 28px; padding: 0; min-width: 0; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; color: var(--text-2); font: 11px/1.4 var(--font-mono); cursor: pointer; background: transparent; border: 0; }
+    .trend-fill { border-radius: 4px 4px 0 0; background: var(--accent); opacity: .76; width: min(76%,56px); }
+    .trend-day:is(:hover,:focus) .trend-fill { opacity: 1; }
+    .tool-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 12px; overflow-wrap: anywhere; }
+    .tool-line > :last-child { text-align: right; }
+    #toolActions { flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+    #toolActions:empty { display:none; }
+    .release-notes { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .model-row.is-excluded { opacity: .8; }
+    #toolBody > .check-label { white-space: normal; }
+    @media (max-width: 700px) {
+      .workbench-left .search-box { width: 100%; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .figures { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .figure, .sheet { padding: 12px; }
+      .nav-tab { font-size: 12px; padding-inline: 8px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
     }
@@ -814,7 +876,7 @@
         <div class="brand">
           <div class="brand-icon"><img src="/v0/resource/plugins/cpa-qwenwork/icon.png" alt="QwenWork"></div>
           <div class="brand-copy">
-            <h1 class="brand-title"><span>QwenWork 控制面板</span><span id="versionBadge" class="version-pill">v--</span></h1>
+            <h1 class="brand-title"><span>QwenWork 控制面板</span><button id="versionBadge" class="version-pill" type="button" title="检查更新">v--</button></h1>
             <div id="headerMeta" class="brand-sub">正在读取 CPA 账号列表</div>
           </div>
         </div>
@@ -822,11 +884,14 @@
       <div class="topbar-nav">
         <div class="topbar-nav-inner">
           <div class="nav-tabs" aria-label="控制台导航">
-            <span class="nav-tab active">
+            <button type="button" class="nav-tab active" data-page="accounts" aria-pressed="true">
               <svg class="icon icon-sm"><use href="#i-users"></use></svg>
               <span>概览与账号</span>
               <span id="navAccountCount" class="tab-count">0</span>
-            </span>
+            </button>
+            <button type="button" class="nav-tab" data-page="usage" aria-pressed="false">用量与积分</button>
+            <button type="button" class="nav-tab" data-page="settings" aria-pressed="false">模型与调度</button>
+            <button type="button" class="nav-tab" data-page="audit" aria-pressed="false">操作日志</button>
           </div>
           <div class="topbar-actions">
             <span id="statusPill" class="status-pill" title="模型按账号动态发现"><span class="status-dot"></span><span id="statusPillText">动态发现</span></span>
@@ -845,6 +910,7 @@
     </header>
 
     <main class="main">
+      <div id="accountsPage" data-panel="accounts">
       <section class="overview-strip" aria-label="账号概览">
         <div class="strip-hero">
           <div class="strip-eyebrow">
@@ -859,7 +925,7 @@
             <span id="overviewRatioRemain" class="ratio-seg-remain" style="width:0%"></span>
             <span id="overviewRatioUsed" class="ratio-seg-used" style="width:0%"></span>
           </div>
-          <div id="valCreditsDesc" class="strip-hero-meta">总额度 --</div>
+          <button type="button" id="valCreditsDesc" class="strip-hero-meta" title="查看积分到期和重置明细">总额度 --</button>
         </div>
         <div class="strip-cells">
           <div class="strip-cell">
@@ -888,6 +954,8 @@
             <button type="button" class="segment" data-filter="enabled" role="tab" aria-selected="false">启用 <span id="countEnabled" class="segment-count">0</span></button>
             <button type="button" class="segment" data-filter="disabled" role="tab" aria-selected="false">禁用 <span id="countDisabled" class="segment-count">0</span></button>
             <button type="button" class="segment" data-filter="issue" role="tab" aria-selected="false">异常 <span id="countIssue" class="segment-count">0</span></button>
+            <button type="button" class="segment" data-filter="low" role="tab" aria-selected="false">低额度 <span id="countLow" class="segment-count">0</span></button>
+            <button type="button" class="segment" data-filter="soon" role="tab" aria-selected="false">将到期 <span id="countSoon" class="segment-count">0</span></button>
           </div>
           <div class="search-box">
             <svg class="icon icon-sm"><use href="#i-search"></use></svg>
@@ -924,11 +992,87 @@
         <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
         <div class="skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w75"></div><div class="skeleton-block"></div><div class="skeleton-line w90"></div><div class="skeleton-line w60"></div></div>
       </div>
+      </div>
+      <section data-panel="usage" hidden>
+        <div class="section-heading">
+          <h2>用量与积分</h2>
+          <div class="section-controls">
+            <select id="usageRange" class="text-input" aria-label="统计周期"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+            <button class="btn btn-secondary btn-sm" type="button" id="refreshUsage">刷新统计</button>
+          </div>
+        </div>
+        <p class="subtle" id="usageInfo" role="status"></p>
+        <div id="usageContent" hidden>
+          <div id="usageFigures" class="figures"></div>
+          <section class="sheet">
+            <div class="section-heading"><h3>每日趋势</h3>
+              <div class="section-controls">
+                <select id="trendAccount" class="text-input" aria-label="趋势账号"></select>
+                <select id="trendMetric" class="text-input" aria-label="趋势指标"><option value="requests">请求数</option><option value="tokens">Token</option><option value="failed">失败</option><option value="limited">429</option><option value="balance">剩余积分快照</option><option value="decrease">估算消耗</option></select>
+              </div>
+            </div>
+            <div id="trendChart" class="trend-chart"></div>
+            <div class="subtle" id="trendCaption"></div>
+          </section>
+          <section class="sheet"><h3>账号明细</h3><div id="usageAccounts"></div></section>
+          <section class="sheet"><h3>模型分布</h3><div id="usageModels"></div></section>
+          <p class="subtle">Token 仅统计上游明确返回的用量。积分消耗按相邻 24 小时内的余额下降估算，包含到期、重置和其他客户端用量，并非账单。共享池按账号展示，可能重复。</p>
+        </div>
+      </section>
+      <section data-panel="settings" hidden>
+        <div class="section-heading"><h2>模型与调度</h2><button id="checkUpdates" type="button" class="btn btn-secondary btn-sm">检查更新</button></div>
+        <form id="settingsForm" autocomplete="off">
+          <section class="sheet">
+            <h3>模型目录</h3>
+            <div class="settings-grid">
+              <label>模型前缀<input class="text-input" name="model_prefix" placeholder="留空不加前缀" maxlength="64"></label>
+              <label>默认模型 ID<input class="text-input" name="default_model" list="modelOptions" placeholder="如 flash，留空关闭别名" maxlength="160"></label>
+              <label class="wide">全局排除规则<input class="text-input" name="model_exclusions" placeholder="模型 ID 或通配符，多个规则用逗号分隔" maxlength="2048"></label>
+            </div>
+            <datalist id="modelOptions"></datalist>
+            <p class="subtle">设置默认模型后，客户端可通过「前缀/default」调用。仅在账号可用目录中注册此别名；不改变其他模型。单账号开关在「模型」窗口中。</p>
+          </section>
+          <section class="sheet">
+            <h3>账号调度</h3>
+            <div class="settings-grid">
+              <label>调度策略<select class="text-input" name="account_scheduler"><option value="builtin">交给 CPA（默认）</option><option value="round_robin">账号轮询</option><option value="credits">剩余积分优先</option></select></label>
+              <label>429 默认冷却时间（秒）<input class="text-input" name="cooldown_seconds" type="number" min="10" max="3600" required></label>
+            </div>
+            <p class="subtle">仅对 CPA 提供的千问办公候选账号生效，优先遵守上游 Retry-After。轮询和积分优先会跳过冷却中及已知耗尽的账号，连续失败时降低同优先级中的排序。额度依据最近 1 小时内的查询。</p>
+          </section>
+          <section class="sheet">
+            <h3>额度与提醒</h3>
+            <div class="settings-grid alerts-grid">
+              <label>自动刷新额度<select class="text-input" name="quota_refresh_minutes"><option value="0">关闭</option><option value="15">每 15 分钟</option><option value="30">每 30 分钟</option><option value="60">每 60 分钟</option></select></label>
+              <label>低额度阈值（%）<input class="text-input" name="low_credit_percent" type="number" min="1" max="100" required></label>
+              <label>到期提醒（天）<input class="text-input" name="expiry_days" type="number" min="1" max="90" required></label>
+            </div>
+            <p class="subtle">自动刷新只在面板打开且可见时运行。点击概览中的总额度查看每笔到期或重置时间。</p>
+          </section>
+          <div class="section-heading"><span class="subtle" role="status" id="settingsInfo">正在读取配置…</span><button class="btn btn-primary" id="saveSettings" type="submit" disabled><span class="btn-label">保存配置</span></button></div>
+        </form>
+      </section>
+      <section data-panel="audit" hidden>
+        <div class="section-heading"><h2>操作日志</h2><button class="btn btn-secondary btn-sm" type="button" id="refreshAudit">刷新日志</button></div>
+        <p id="auditInfo" class="subtle" role="status"></p>
+        <div class="sheet" id="auditContent"></div>
+      </section>
       <footer class="page-footer">
         <span>本页面为纯静态资源；账号操作通过 CPA 管理密钥鉴权接口完成，不会在页面源码中内嵌凭据。</span>
         <a href="https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
       </footer>
     </main>
+  </div>
+
+  <div id="toolModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="toolTitle">
+      <div class="modal-header">
+        <div class="modal-header-copy"><h2 class="modal-title" id="toolTitle"></h2><div class="modal-subtitle" id="toolSubtitle"></div></div>
+        <button type="button" class="modal-close" data-close-modal="toolModal" aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button>
+      </div>
+      <div id="toolBody" class="modal-body"></div>
+      <div id="toolActions" class="modal-footer"></div>
+    </div>
   </div>
 
   <div id="keyModal" class="modal-backdrop" hidden style="z-index: 140;">
@@ -1108,6 +1252,9 @@
 
     const state = {
       dashboard: null,
+      dashboardSeq: 0, dashboardBusy: 0, toolSeq: 0, reportSeq: 0,
+      page: "accounts", settings: { low_credit_percent: 20, expiry_days: 7 },
+      refreshing: new Set(), quotaTimer: null, usage: null, usageDays: null,
       accounts: [],
       filter: "all",
       view: "card",
@@ -1251,7 +1398,7 @@
 
     function isIssueAccount(account) {
       if (!account || account.disabled) return false;
-      if (account.error || account.unavailable) return true;
+      if (account.error || account.unavailable || Date.parse(account.cooldown_until) > Date.now() || account.failures >= 2) return true;
       return Boolean(account.token_expired && !refreshTokenUsable(account));
     }
 
@@ -1656,13 +1803,22 @@
 
     // Dashboard loading and rendering
     async function fetchAndRenderDashboard() {
-      const data = await apiFetch(MGMT_BASE + "/dashboard");
-      applyDashboard(data);
-      return data;
+      const seq = ++state.dashboardSeq;
+      state.dashboardBusy++;
+      try {
+        const data = await apiFetch(MGMT_BASE + "/dashboard");
+        if (seq === state.dashboardSeq) applyDashboard(data);
+        return data;
+      } finally { state.dashboardBusy--; }
     }
 
     function applyDashboard(data) {
       state.dashboard = data || {};
+      if (data?.settings) {
+        state.settings = data.settings;
+        fillSettings();
+        scheduleQuotaRefresh();
+      }
       state.accounts = Array.isArray(data && data.accounts) ? data.accounts : [];
       const valid = new Set(state.accounts.map(accountKey).filter(Boolean));
       for (const key of Array.from(state.selected)) {
@@ -1703,10 +1859,10 @@
 
     function creditSummaryForAccount(account) {
       const quota = account && account.quota;
-      if (!quota) return { remaining: 0, total: 0, expiring: 0 };
+      if (!quota || account.disabled) return { remaining: 0, total: 0, expiring: 0 };
       let remaining = Number(quota.credit_remaining);
       let total = Number(quota.credit_total);
-      let expiring = Number(quota.expiring_credits || 0);
+      const expiring = expiringBuckets(account, true).reduce((sum, [, value]) => sum + Number(value), 0);
       if (!Number.isFinite(remaining) || !Number.isFinite(total)) {
         if (quota.shared) {
           remaining = Number(quota.remaining || 0);
@@ -1751,7 +1907,7 @@
         ? "共 " + total + " 个账号 · 启用 " + active + " · 禁用 " + disabled + " · 动态模型 " + maxModels
         : "正在读取 CPA 账号列表";
       byId("navAccountCount").textContent = String(total);
-      byId("valTotalCredits").textContent = credit.total > 0 || credit.remaining > 0 ? fmtCredits(credit.remaining) : "--";
+      byId("valTotalCredits").textContent = all.some(a => !a.disabled && a.quota?.credit_remaining != null) || credit.total > 0 || credit.remaining > 0 ? fmtCredits(credit.remaining) : "--";
       byId("valCreditsPct").textContent = credit.total > 0 ? creditPct.toFixed(0) + "% 剩余" : "--%";
       byId("overviewRatioRemain").style.width = (credit.total > 0 ? creditPct : 0).toFixed(1) + "%";
       byId("overviewRatioUsed").style.width = (credit.total > 0 ? 100 - creditPct : 0).toFixed(1) + "%";
@@ -1777,6 +1933,12 @@
       byId("countEnabled").textContent = String(active);
       byId("countDisabled").textContent = String(disabled);
       byId("countIssue").textContent = String(issues);
+      byId("countLow").textContent = String(all.filter(lowBalance).length);
+      byId("countSoon").textContent = String(all.filter(a => expiringBuckets(a, true).length).length);
+      for (const id of ["countLow", "countSoon"]) {
+        const counter = byId(id);
+        counter.parentElement.classList.toggle("has-alert", Number(counter.textContent) > 0);
+      }
     }
 
     function readSavedView() {
@@ -1801,7 +1963,7 @@
       state.view = next;
       try { localStorage.setItem(VIEW_KEY, next); } catch (_) {}
       updateViewButtons();
-      renderAccounts();
+      if (state.dashboard) renderAccounts();
     }
 
     function initView() {
@@ -1823,6 +1985,8 @@
         if (state.filter === "enabled" && account.disabled) return false;
         if (state.filter === "disabled" && !account.disabled) return false;
         if (state.filter === "issue" && !isIssueAccount(account)) return false;
+        if (state.filter === "low" && !lowBalance(account)) return false;
+        if (state.filter === "soon" && !expiringBuckets(account, true).length) return false;
         if (!query) return true;
         const haystack = [
           account.label, account.name, account.account_id, account.uid, account.plan,
@@ -1919,23 +2083,21 @@
     function evaluateAccountHealth(account) {
       if (!account) return { cls: "pulse-disabled", label: "未知", variant: "neutral" };
       if (account.disabled) return { cls: "pulse-disabled", label: "已禁用", variant: "neutral" };
+      if (Date.parse(account.cooldown_until) > Date.now()) return { cls: "pulse-warning", label: "冷却中", variant: "warning" };
       const statusText = String(account.status || "").trim().toLowerCase();
       if (account.error || account.unavailable || /^(error|invalid|revoked|banned|failed|unavailable)$/.test(statusText)) {
         return { cls: "pulse-problem", label: "异常", variant: "danger" };
       }
       const q = account.quota;
-      if (q && (q.exceeded || (Number(q.total || 0) > 0 && Number(q.remaining || 0) <= 0))) {
+      if (q && (q.exceeded || q.credit_remaining === 0 || (q.total > 0 && q.remaining === 0))) {
         return { cls: "pulse-problem", label: "额度耗尽", variant: "danger" };
       }
       if (account.token_expired) {
         if (refreshTokenUsable(account)) return { cls: "pulse-warning", label: "待刷新", variant: "warning" };
         return { cls: "pulse-problem", label: "令牌过期", variant: "danger" };
       }
-      if (q && Number(q.total || 0) > 0) {
-        const pct = clampPercent(q.remaining, q.total);
-        if (pct <= 10) return { cls: "pulse-problem", label: "额度极低", variant: "danger" };
-        if (pct <= 30) return { cls: "pulse-warning", label: "额度偏低", variant: "warning" };
-      }
+      if (account.failures >= 2) return { cls: "pulse-warning", label: "连续失败", variant: "warning" };
+      if (lowBalance(account)) return { cls: "pulse-warning", label: "额度偏低", variant: "warning" };
       return { cls: "pulse-live", label: "正常", variant: "success" };
     }
 
@@ -2032,6 +2194,265 @@
       return box;
     }
 
+    // Operations shared by both account layouts.
+    function actionButton(label, action, style = "btn-secondary btn-sm") {
+      const button = elem("button", "btn " + style);
+      button.type = "button";
+      button.appendChild(elem("span", "btn-label", label));
+      button.addEventListener("click", () => action(button));
+      return button;
+    }
+
+    function post(path, data) {
+      return apiFetch(MGMT_BASE + path, { method: "POST", body: JSON.stringify(data) });
+    }
+
+    function toolLine(label, value) {
+      const line = elem("div", "tool-line");
+      line.append(elem("span", "subtle", label), elem("span", "", value));
+      return line;
+    }
+
+    function showTool(title, subtitle) {
+      byId("toolTitle").textContent = title;
+      byId("toolSubtitle").textContent = subtitle;
+      const body = clearNode(byId("toolBody"));
+      const actions = clearNode(byId("toolActions"));
+      const seq = ++state.toolSeq;
+      openModal("toolModal", ".modal-close");
+      return { body, actions, active: () => state.toolSeq === seq && !byId("toolModal").hidden };
+    }
+
+    function localTime(raw) {
+      const date = parseDate(raw);
+      return date ? date.toLocaleString("zh-CN", { hour12: false }) : "—";
+    }
+
+    function untilTime(raw) {
+      const date = parseDate(raw);
+      return date ? localTime(raw) + "（" + relativeTime(date) + "）" : "未提供";
+    }
+
+    async function checkUpdates(force) {
+      const tool = showTool("检查更新", "仅查询公开的 GitHub Release，不会安装或重启插件");
+      tool.body.textContent = "正在检查…";
+      const refresh = actionButton("立即重查", () => checkUpdates(true), "btn-primary btn-sm");
+      refresh.disabled = true;
+      const link = elem("a", "btn btn-secondary btn-sm", "前往 GitHub Release ↗");
+      link.href = "https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases/latest";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      tool.actions.append(link, refresh);
+      try {
+        const data = await apiFetch(MGMT_BASE + "/updates" + (force ? "?refresh=1" : ""));
+        if (!tool.active()) return;
+        clearNode(tool.body).append(
+          badge(data.available ? "发现新版本" : "当前已是最新版本", data.available ? "info" : "success", true),
+          toolLine("运行版本", data.current), toolLine("最新正式版", data.latest),
+          toolLine("上次检查", localTime(data.checked_at)),
+          elem("p", "subtle", "结果缓存 6 小时；立即重查最短间隔 10 秒。请在 CPA 插件市场更新。"),
+          elem("pre", "release-notes", data.notes || "暂无更新说明")
+        );
+      } catch (err) {
+        if (tool.active()) tool.body.textContent = err.message;
+      } finally { refresh.disabled = false; }
+    }
+
+    function accountActions(account) {
+      const actions = elem("div", "card-actions");
+      const style = "btn-secondary btn-card-action";
+      const models = actionButton("模型", () => openModelsModal(account), style);
+      const refresh = actionButton("刷新", () => refreshOne(account), style);
+      refresh.title = "仅刷新此账号的额度与状态";
+      refresh.disabled = account.disabled || state.refreshing.has(accountKey(account));
+      const tools = actionButton("详情", () => openAccountTools(account), style);
+      tools.title = "令牌、授权与账号诊断";
+      const toggle = actionButton(account.disabled ? "启用" : "禁用", button => toggleAccount(account, button),
+        (account.disabled ? "btn-secondary" : "btn-danger-ghost") + " btn-card-action");
+      actions.append(models, refresh, tools, toggle);
+      return actions;
+    }
+
+    async function refreshOne(account) {
+      const key = accountKey(account);
+      if (!key || state.refreshing.has(key)) return;
+      state.refreshing.add(key);
+      const seq = state.dashboardSeq;
+      const dataset = state.accounts;
+      renderAccounts();
+      try {
+        const data = await apiFetch(MGMT_BASE + "/dashboard?auth_index=" + encodeURIComponent(key));
+        const next = (data.accounts || []).find(item => accountKey(item) === key);
+        if (seq !== state.dashboardSeq || dataset !== state.accounts) return;
+        const index = state.accounts.findIndex(item => accountKey(item) === key);
+        if (!next || index < 0) throw new Error("账号已变化，请刷新全部账号");
+        state.accounts[index] = next;
+        showToast(next.error ? "该账号额度查询失败，请查看详情" : "账号状态与额度已刷新", next.error ? "warning" : "success");
+      } catch (err) {
+        if (err.status !== 401) showToast(err.message, "error");
+      } finally {
+        state.refreshing.delete(key);
+        if (state.dashboard) renderAll();
+      }
+    }
+
+    function scheduleQuotaRefresh() {
+      window.clearTimeout(state.quotaTimer);
+      const minutes = Number(state.settings.quota_refresh_minutes);
+      if (![15, 30, 60].includes(minutes)) return;
+      state.quotaTimer = window.setTimeout(async () => {
+        if (!document.hidden && !visibleModals().length && !state.dashboardBusy && !state.refreshing.size) {
+          await loadDashboard(false);
+        }
+        scheduleQuotaRefresh();
+      }, minutes * 60000);
+    }
+
+    function lowBalance(account) {
+      const q = account.quota;
+      if (account.disabled || !q) return false;
+      const { remaining, total } = creditSummaryForAccount(account);
+      return q.exceeded || (q.credit_remaining === 0) || (total > 0 && clampPercent(remaining, total) <= state.settings.low_credit_percent);
+    }
+
+    function expiringBuckets(account, soonOnly = false) {
+      const q = account.quota;
+      if (account.disabled || !q) return [];
+      const now = Date.now();
+      const end = now + state.settings.expiry_days * 86400000;
+      const items = q.shared ? [["共享池重置", q.remaining, q.next_reset_at]] : [
+        ["每日到期", q.daily, q.daily_expires_at], ["其他到期", q.longterm, q.longterm_expires_at],
+        ["月度重置", q.monthly, q.monthly_reset_at]
+      ];
+      return items.filter(([type, value, at]) => value > 0 && Date.parse(at) > now &&
+        (!soonOnly || (type.endsWith("到期") && Date.parse(at) <= end)));
+    }
+
+    function showExpiries() {
+      const tool = showTool("积分到期与重置", "将到期只统计未来 " + state.settings.expiry_days + " 天的每日与其他积分；重置不等于到期。");
+      const entries = state.accounts.flatMap(account => expiringBuckets(account).map(([label, amount, time]) =>
+        [accountName(account), label, amount, time]));
+      entries.sort((a,b) => Date.parse(a[3]) - Date.parse(b[3]));
+      renderTable(tool.body, ["账号", "项目", "余额", "时间"], entries.map(([name, label, value, at]) =>
+        [name, label, fmtCredits(value), fmtQuotaTime(at)]), "暂无已知到期或重置时间的积分");
+      tool.actions.appendChild(actionButton("筛选将到期账号", () => {
+        closeModal("toolModal");
+        byId("searchInput").value = state.query = "";
+        byId("btnClearSearch").hidden = true;
+        state.filter = "soon";
+        renderAll();
+      }));
+    }
+
+    function accountHints(meta, account, compact) {
+      if (account.disabled) return;
+      if (expiringBuckets(account, true).length) meta.appendChild(badge("将到期", "warning"));
+      if (!compact && account.kind !== "local") {
+        const time = elem("span", "token-hint");
+        time.dataset.expires = account.expires_at || "";
+        time.title = "刷新令牌：" + untilTime(account.refresh_expires_at) + " · 最后刷新：" + localTime(account.last_refresh);
+        meta.appendChild(time);
+        updateExpiry(time);
+      }
+    }
+
+    function updateExpiry(node) {
+      const date = parseDate(node.dataset.expires);
+      node.textContent = date ? "令牌 " + relativeTime(date) + (date > new Date() ? "到期" : "") : "令牌有效期未知";
+      node.classList.toggle("urgent", Boolean(date && date.getTime() - Date.now() < 3600000));
+    }
+
+    function openAccountTools(account) {
+      const tool = showTool(accountName(account), "账号状态与授权 · " + kindLabel(account.kind));
+      const key = accountKey(account);
+      const health = evaluateAccountHealth(account);
+      tool.body.append(badge(health.label, health.variant, true),
+        toolLine("访问令牌到期", account.kind === "local" ? "由本机客户端管理" : untilTime(account.expires_at)),
+        toolLine("刷新令牌到期", untilTime(account.refresh_expires_at)),
+        toolLine("最后刷新", localTime(account.last_refresh)));
+      if (account.cooldown_until && Date.parse(account.cooldown_until) > Date.now()) tool.body.appendChild(toolLine("冷却至", localTime(account.cooldown_until)));
+      if (account.failures) tool.body.appendChild(toolLine("连续失败", account.failures));
+      for (const [label, amount, time] of expiringBuckets(account)) tool.body.appendChild(toolLine(label + " · " + fmtCredits(amount), localTime(time)));
+      const renew = elem("input", "checkbox");
+      renew.type = "checkbox";
+      if (account.can_refresh && !account.disabled) {
+        const choice = elem("label", "check-label");
+        choice.style.marginTop = "14px";
+        choice.append(renew, document.createTextNode("诊断时实际刷新令牌并保存（可选）"));
+        tool.body.appendChild(choice);
+      }
+      const reportBox = elem("div");
+      tool.body.appendChild(reportBox);
+      async function runDiagnostics(button, rotate) {
+        setButtonBusy(button, true, "诊断中…");
+        clearNode(reportBox);
+        try {
+          let renewal;
+          if (rotate) {
+            const started = Date.now();
+            let status = "已刷新并保存";
+            try {
+              await post("/account/refresh", { auth_index: key });
+            } catch (err) {
+              if (err.status === 401) throw err;
+              status = "刷新失败";
+            }
+            renewal = { name: "实际刷新令牌", status, latency_ms: Date.now() - started };
+            renew.checked = false;
+            if (!tool.active()) return;
+          }
+          const report = await post("/diagnostics", { auth_index: key });
+          if (!tool.active()) return;
+          if (renewal) report.checks.unshift(renewal);
+          renderTable(reportBox, ["检测项", "结果", "耗时"], report.checks.map(item => [item.name, item.status, item.latency_ms + " ms"]));
+          reportBox.appendChild(actionButton("下载脱敏报告", () => downloadJSONFile("qwenwork-health-" + timestampForFile(new Date()) + ".json", report)));
+          reportBox.scrollIntoView({ block: "nearest" });
+        } catch (err) {
+          if (tool.active()) reportBox.textContent = err.message;
+        } finally {
+          setButtonBusy(button, false);
+          if (rotate) await refreshOne(account);
+        }
+      }
+      const diagnose = actionButton("运行诊断", button => {
+        if (!renew.checked) return runDiagnostics(button, false);
+        showConfirm({ title: "刷新令牌并诊断", message: "本次诊断会先刷新令牌并保存到 CPA。确认继续？", onConfirm: () => runDiagnostics(button, true) });
+      });
+      diagnose.disabled = account.disabled;
+      tool.actions.appendChild(diagnose);
+      if (account.can_refresh) tool.actions.appendChild(actionButton("刷新令牌", button => {
+        showConfirm({ title: "刷新访问令牌", message: "将请求上游轮换令牌并保存到 CPA，是否继续？", onConfirm: async () => {
+          setButtonBusy(button, true, "刷新中…");
+          try {
+            await post("/account/refresh", { auth_index: key });
+            if (tool.active()) closeModal("toolModal");
+            showToast("令牌已保存", "success");
+            await refreshOne(account);
+          } finally { setButtonBusy(button, false); }
+        }});
+      }));
+      if (account.can_reauthorize) tool.actions.appendChild(actionButton("重新授权", () => {
+        closeModal("toolModal");
+        openLoginModal(account);
+      }, "btn-primary btn-sm"));
+      else tool.body.appendChild(elem("p", "subtle", account.kind === "local" ? "本机账号请在千问办公客户端重新登录。" : "无法核验原账号身份，请使用添加账号重新登录。"));
+    }
+
+    async function changeModel(accountModel, button) {
+      const seq = state.models.sequence;
+      const excluded = !accountModel.excluded;
+      setButtonBusy(button, true, "保存中…");
+      try {
+        await post("/account/models", { auth_index: state.models.authIndex, model: accountModel.raw_id, excluded });
+        if (seq !== state.models.sequence) return;
+        accountModel.excluded = excluded;
+        renderModels();
+        showToast("账号模型规则已保存，等待 CPA 同步目录", "success");
+      } catch (err) {
+        if (err.status !== 401) showToast(err.message, "error");
+      } finally { setButtonBusy(button, false); }
+    }
+
     function buildAccountCard(account) {
       const key = accountKey(account);
       const health = evaluateAccountHealth(account);
@@ -2065,6 +2486,7 @@
       const metaLine = elem("div", "card-meta-line");
       metaLine.appendChild(elem("span", "", kindLabel(account.kind)));
       if (account.plan) metaLine.appendChild(badge(account.plan, "neutral"));
+      accountHints(metaLine, account, false);
       identity.appendChild(metaLine);
       const statusBadge = badge(health.label, health.variant, true);
       statusBadge.title = tokenExpiryText(account);
@@ -2079,22 +2501,7 @@
       modelChip.append(icon("cube"), document.createTextNode((Number(account.models) || 0) + " 个模型"));
       facts.append(modelChip, badge(sourceLabel(account.models_source, true), sourceBadgeVariant(account.models_source)));
 
-      const actions = elem("div", "card-actions");
-      const modelsButton = elem("button", "btn btn-secondary btn-card-action");
-      modelsButton.type = "button";
-      modelsButton.append(icon("layers", "icon icon-sm"), elem("span", "btn-label", "模型"));
-      modelsButton.addEventListener("click", (event) => {
-        event.stopPropagation();
-        openModelsModal(account);
-      });
-      const toggleButton = elem("button", "btn btn-card-action " + (account.disabled ? "btn-secondary" : "btn-danger-ghost"));
-      toggleButton.type = "button";
-      toggleButton.append(icon("power", "icon icon-sm"), elem("span", "btn-label", account.disabled ? "启用" : "禁用"));
-      toggleButton.addEventListener("click", (event) => {
-        event.stopPropagation();
-        toggleAccount(account, toggleButton);
-      });
-      actions.append(modelsButton, toggleButton);
+      const actions = accountActions(account);
       footer.append(facts, actions);
       card.appendChild(footer);
       return card;
@@ -2192,6 +2599,7 @@
       statusBadge.classList.add("status-badge");
       statusBadge.title = tokenExpiryText(account);
       metaLine.appendChild(statusBadge);
+      accountHints(metaLine, account, true);
       accountInfo.appendChild(metaLine);
       identity.append(checkWrap, accountInfo);
 
@@ -2201,22 +2609,7 @@
       modelChip.title = "模型来源：" + sourceLabel(account.models_source, false);
       right.appendChild(modelChip);
 
-      const actions = elem("div", "card-actions");
-      const modelsButton = elem("button", "btn btn-secondary btn-card-action");
-      modelsButton.type = "button";
-      modelsButton.append(icon("layers", "icon icon-sm"), elem("span", "btn-label", "模型"));
-      modelsButton.addEventListener("click", (event) => {
-        event.stopPropagation();
-        openModelsModal(account);
-      });
-      const toggleButton = elem("button", "btn btn-card-action " + (account.disabled ? "btn-secondary" : "btn-danger-ghost"));
-      toggleButton.type = "button";
-      toggleButton.append(icon("power", "icon icon-sm"), elem("span", "btn-label", account.disabled ? "启用" : "禁用"));
-      toggleButton.addEventListener("click", (event) => {
-        event.stopPropagation();
-        toggleAccount(account, toggleButton);
-      });
-      actions.append(modelsButton, toggleButton);
+      const actions = accountActions(account);
       right.appendChild(actions);
 
       row.append(identity, buildRowQuota(account), right);
@@ -2362,7 +2755,9 @@
       error.hidden = false;
     }
 
-    function openLoginModal() {
+    function openLoginModal(account) {
+      state.login.target = account?.can_reauthorize ? accountKey(account) : "";
+      byId("loginModalTitle").textContent = state.login.target ? "重新授权 · " + accountName(account) : "添加千问办公账号";
       byId("loginUrlText").textContent = "正在创建登录会话…";
       byId("loginTimer").textContent = "";
       byId("btnOpenLogin").disabled = true;
@@ -2389,7 +2784,7 @@
       setLoginStatus("pending", "正在创建登录会话", "正在生成 PKCE 与设备登录状态，请稍候…");
 
       try {
-        const data = await apiFetch(MGMT_BASE + "/login/start", { method: "POST", body: "{}" });
+        const data = await post("/login/start", { auth_index: state.login.target });
         if (gen !== state.login.generation || byId("loginModal").hidden) return;
         let safeURL = "";
         try {
@@ -2463,6 +2858,10 @@
         if (gen !== state.login.generation) return;
         if (err && err.status === 401) {
           finishLoginError("管理密钥已失效，请重新验证后再发起登录");
+          return;
+        }
+        if (err?.status === 409) {
+          finishLoginError(err.message);
           return;
         }
         state.login.failures++;
@@ -2605,6 +3004,8 @@
     function applyModelsData() {
       const data = state.models.data || {};
       const models = Array.isArray(data.models) ? data.models : [];
+      const options = clearNode(byId("modelOptions"));
+      models.forEach(model => options.appendChild(new Option(model.name || model.id, model.raw_id)));
       const source = String(data.source || "fallback");
       const badgeNode = byId("modelsSourceBadge");
       badgeNode.className = "badge badge-" + sourceBadgeVariant(source);
@@ -2663,7 +3064,7 @@
           main.appendChild(nameRow);
         }
         if (model.description) main.appendChild(elem("div", "model-desc", model.description));
-        if (model.excluded) main.appendChild(elem("div", "model-desc", "该模型被 excluded_models 规则排除，不会暴露给 CPA 客户端。"));
+        if (model.excluded) main.appendChild(elem("div", "model-desc", model.locked ? "受全局规则或账号通配符限制，不能单独启用。" : "该账号已排除此模型。"));
         row.appendChild(main);
 
         const tags = elem("div", "model-tags");
@@ -2671,6 +3072,11 @@
         tags.appendChild(badge("输出 " + fmtTokens(model.max_output_tokens), "neutral"));
         if (model.vision) tags.appendChild(badge("视觉", "purple"));
         if (model.reasoning) tags.appendChild(badge("推理", "info"));
+        const toggle = actionButton(model.locked ? "规则锁定" : model.excluded ? "启用" : "排除", button => changeModel(model, button));
+        toggle.disabled = !!model.locked;
+        toggle.setAttribute("aria-label", (model.excluded ? "启用 " : "排除 ") + model.id);
+        if (model.locked) toggle.title = "受账号通配符或全局规则限制";
+        tags.appendChild(toggle);
         row.appendChild(tags);
         fragment.appendChild(row);
       });
@@ -3027,7 +3433,250 @@
       }
     }
 
+    // Statistics, settings and the bounded operations log.
+    function renderTable(target, headers, rows, empty = "暂无记录") {
+      clearNode(target);
+      if (!rows.length) {
+        target.appendChild(elem("div", "subtle", empty));
+        return;
+      }
+      const wrap = elem("div", "table-wrap");
+      const table = elem("table", "report-table");
+      const head = table.createTHead().insertRow();
+      headers.forEach(text => head.appendChild(elem("th", "", text)));
+      const body = table.createTBody();
+      for (const cells of rows) {
+        const row = body.insertRow();
+        for (const value of cells) {
+          const td = row.insertCell();
+          td.textContent = value;
+          td.title = String(value);
+        }
+      }
+      wrap.appendChild(table);
+      target.appendChild(wrap);
+    }
+
+    function setPage(page) {
+      state.page = page;
+      document.querySelectorAll("[data-panel]").forEach(node => { node.hidden = node.dataset.panel !== page; });
+      document.querySelectorAll("[data-page]").forEach(button => {
+        const current = button.dataset.page === page;
+        button.classList.toggle("active", current);
+        button.setAttribute("aria-pressed", String(current));
+      });
+      if (page === "usage" || page === "audit") loadReport(page);
+    }
+
+    async function loadReport(page) {
+      const info = byId(page + "Info");
+      const content = byId(page + "Content");
+      const seq = ++state.reportSeq;
+      info.textContent = "正在读取…";
+      try {
+        const data = await apiFetch(MGMT_BASE + "/" + page);
+        if (seq !== state.reportSeq) return;
+        const warning = data.storage_error ? "本地历史文件不可用，当前仅保留内存记录。" : "";
+        if (page === "usage") {
+          state.usage = data;
+          info.textContent = warning + "北京时间 · 最近 30 天的执行器请求和每日余额快照，不含安装前的历史数据。";
+          renderUsage();
+        } else {
+          info.textContent = warning + "最近 200 条面板操作与配置重载 · 账号标识已脱敏，不记录密钥或请求正文。";
+          renderTable(content, ["时间", "操作", "账号标识", "结果"], (data.events || []).slice().reverse().map(event => [
+            localTime(event.at), event.action, event.subject ? event.subject.slice(0, 8) : "—",
+            event.status === 207 ? "部分失败" : event.status >= 400 ? "失败 · " + event.status : "完成"
+          ]));
+        }
+        content.hidden = false;
+      } catch (err) {
+        if (seq !== state.reportSeq) return;
+        content.hidden = true;
+        info.textContent = "读取失败：" + err.message;
+      }
+    }
+
+    function statTotals() {
+      return { requests: 0, failed: 0, limited: 0, tokens: 0, reported: 0, balance: 0, samples: 0, decrease: 0, comparisons: 0 };
+    }
+
+    function addUsage(sum, values) {
+      for (const key of ["requests", "failed", "limited", "tokens", "reported"]) sum[key] += values[key] || 0;
+    }
+
+    function aggregateUsage(data, count) {
+      const days = [];
+      const accounts = new Map();
+      const models = new Map();
+      const overall = statTotals();
+      const end = Date.parse(data.today + "T00:00:00Z");
+      for (let offset = count - 1; offset >= 0; offset--) {
+        const date = new Date(end - offset * 86400000).toISOString().slice(0, 10);
+        const day = data.days[date] || {};
+        const sums = statTotals();
+        for (const [id, values] of Object.entries(day.accounts || {})) {
+          if (!accounts.has(id)) accounts.set(id, statTotals());
+          addUsage(accounts.get(id), values);
+          addUsage(sums, values);
+          addUsage(overall, values);
+        }
+        for (const [model, values] of Object.entries(day.models || {})) {
+          if (!models.has(model)) models.set(model, statTotals());
+          addUsage(models.get(model), values);
+        }
+        for (const [id, sample] of Object.entries(day.credits || {})) {
+          if (!accounts.has(id)) accounts.set(id, statTotals());
+          const acct = accounts.get(id);
+          acct.at = sample.at;
+          acct.balance = sample.balance;
+          acct.shared = sample.shared;
+          acct.samples++;
+          sums.samples++;
+          sums.balance += sample.balance;
+          for (const obj of [sums, acct, overall]) {
+            obj.comparisons += sample.comparisons;
+            obj.decrease += sample.decrease;
+          }
+        }
+        days.push({ date, sums, day });
+      }
+      return { days, accounts, models, overall };
+    }
+
+    function statsName(id) {
+      const known = state.accounts.find(account => account.stats_key === id);
+      return known ? accountName(known) : id === "unknown" ? "未标明账号" : "账号 · " + id.slice(0, 8);
+    }
+
+    function renderUsage() {
+      if (!state.usage) return;
+      const summary = aggregateUsage(state.usage, Number(byId("usageRange").value));
+      const { overall, accounts, models } = summary;
+      const figures = clearNode(byId("usageFigures"));
+      const tokens = x => x.reported ? fmtCredits(x.tokens) : "—";
+      const spend = x => x.comparisons ? fmtCredits(x.decrease) : "—";
+      for (const [name, value, note] of [
+        ["请求数", fmtCredits(overall.requests), "成功 " + fmtCredits(overall.requests - overall.failed)],
+        ["失败", fmtCredits(overall.failed), "其中 429 限流 " + overall.limited],
+        ["Token 用量", tokens(overall), "有用量回报 " + overall.reported + " 次"],
+        ["估算消耗 · 积分", spend(overall), "按已采集的余额下降计算"]
+      ]) {
+        const box = elem("div", "figure");
+        box.append(elem("small", "", name), elem("strong", "", value), elem("small", "", note));
+        figures.appendChild(box);
+      }
+      const order = (a,b) => b[1].requests - a[1].requests;
+      const headings = ["请求", "成功", "失败", "429", "Token"];
+      const columns = x => [x.requests, x.requests - x.failed, x.failed, x.limited, tokens(x)];
+      renderTable(byId("usageAccounts"), ["账号", ...headings, "最近余额", "估算消耗", "快照时间"],
+        [...accounts].sort(order).map(([key, x]) => [statsName(key) + (x.shared ? " · 共享" : ""), ...columns(x), x.samples ? fmtCredits(x.balance) : "—", spend(x), fmtQuotaTime(x.at) || "—"]));
+      renderTable(byId("usageModels"), ["模型", ...headings, "占比"], [...models].sort(order).map(([key, x]) =>
+        [key, ...columns(x), clampPercent(x.requests, overall.requests).toFixed(1) + "%"]));
+      const select = byId("trendAccount");
+      const selected = select.value;
+      clearNode(select).appendChild(new Option("全部账号", ""));
+      accounts.forEach((_, key) => select.appendChild(new Option(statsName(key), key)));
+      if (accounts.has(selected)) select.value = selected;
+      state.usageDays = summary.days;
+      renderTrend();
+    }
+
+    function renderTrend() {
+      if (!state.usageDays) return;
+      const chart = clearNode(byId("trendChart"));
+      const select = byId("trendMetric");
+      const metric = select.value;
+      const name = select.selectedOptions[0].textContent;
+      const id = byId("trendAccount").value;
+      const values = state.usageDays.map(({ sums, day }) => {
+        const credit = id ? day.credits?.[id] : sums;
+        if (metric === "balance") return id || sums.samples ? credit?.balance : undefined;
+        if (metric === "decrease") return credit?.comparisons ? credit.decrease : undefined;
+        const usage = id ? day.accounts?.[id] : sums;
+        if (metric === "tokens" && !usage?.reported) return undefined;
+        return usage?.[metric] || 0;
+      });
+      const max = Math.max(1, ...values.map(n => n || 0));
+      values.forEach((value, index) => {
+        const date = state.usageDays[index].date;
+        const day = elem("button", "trend-day");
+        day.type = "button";
+        day.title = date + " · " + name + " " + fmtCredits(value);
+        day.setAttribute("aria-label", day.title);
+        if (values.length <= 7) day.appendChild(elem("span", "", fmtCredits(value)));
+        const fill = elem("span", "trend-fill");
+        fill.style.height = value == null ? "0px" : Math.max(2, value / max * 118) + "px";
+        day.append(fill, elem("span", "", date.slice(values.length <= 7 ? 5 : 8)));
+        const describe = () => { byId("trendCaption").textContent = day.title; };
+        day.addEventListener("click", describe);
+        day.addEventListener("focus", describe);
+        day.addEventListener("mouseenter", describe);
+        chart.appendChild(day);
+      });
+      byId("trendCaption").textContent = "点击日期查看数值。— 表示缺少数据；全部账号的余额只合计当日有快照的账号。";
+    }
+
+    function fillSettings() {
+      const form = byId("settingsForm");
+      if (form.dataset.dirty) return;
+      for (const [key, value] of Object.entries(state.settings)) {
+        const field = form.elements.namedItem(key);
+        if (field) field.value = String(value);
+      }
+      byId("settingsInfo").textContent = "设置由 CPA 保存，适用于此插件的所有账号。";
+      byId("saveSettings").disabled = false;
+    }
+
+    async function saveSettings(event) {
+      event.preventDefault();
+      const form = byId("settingsForm");
+      if (!state.dashboard?.settings) return;
+      const patch = Object.fromEntries(new FormData(form));
+      for (const key of ["model_prefix", "default_model", "model_exclusions"]) patch[key] = patch[key].trim();
+      if (!/^[\w./-]*$/.test(patch.model_prefix) || !/^[\w./:@-]*$/.test(patch.default_model) || ["default", patch.model_prefix + "/default"].includes(patch.default_model) || !/^[\w./:@*,， -]*$/.test(patch.model_exclusions)) {
+        byId("settingsInfo").textContent = "请使用有效的模型 ID、前缀与排除规则，默认模型不能指向自身。";
+        return;
+      }
+      const save = byId("saveSettings");
+      const fields = form.querySelectorAll("input, select");
+      fields.forEach(field => { field.disabled = true; });
+      setButtonBusy(save, true, "正在保存…");
+      try {
+        // This exact path belongs to the host. PATCH only the editable keys, never replace store metadata.
+        await apiFetch(MGMT_BASE + "/config", { method: "PATCH", body: JSON.stringify(patch) });
+        Object.assign(state.settings, patch);
+        delete form.dataset.dirty;
+        byId("settingsInfo").textContent = "已提交到 CPA，配置重载后生效。";
+        showToast("配置已保存", "success");
+        scheduleQuotaRefresh();
+        if (state.dashboard) renderAll();
+      } catch (err) {
+        byId("settingsInfo").textContent = "未保存：" + err.message;
+      } finally {
+        fields.forEach(field => { field.disabled = false; });
+        setButtonBusy(save, false);
+      }
+    }
+
+    function bindWorkspace() {
+      document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => setPage(button.dataset.page)));
+      byId("usageRange").addEventListener("change", renderUsage);
+      byId("trendAccount").addEventListener("change", renderTrend);
+      byId("trendMetric").addEventListener("change", renderTrend);
+      byId("refreshUsage").addEventListener("click", () => loadReport("usage"));
+      byId("refreshAudit").addEventListener("click", () => loadReport("audit"));
+      byId("settingsForm").addEventListener("submit", saveSettings);
+      byId("settingsForm").addEventListener("input", event => { if (state.dashboard) event.currentTarget.dataset.dirty = "1"; });
+      byId("versionBadge").addEventListener("click", () => checkUpdates(false));
+      byId("checkUpdates").addEventListener("click", () => checkUpdates(true));
+      byId("valCreditsDesc").addEventListener("click", showExpiries);
+      window.setInterval(() => {
+        if (!document.hidden) document.querySelectorAll(".token-hint").forEach(updateExpiry);
+      }, 30000);
+    }
+
     function bindEvents() {
+      bindWorkspace();
       byId("btnTheme").addEventListener("click", toggleTheme);
       byId("btnKey").addEventListener("click", () => openKeyModal(""));
       byId("btnRefresh").addEventListener("click", () => loadDashboard(true));
@@ -3153,7 +3802,7 @@
           if (event.key === "Tab") trapModalFocus(event);
           return;
         }
-        if (event.key === "/" && !isTypingTarget(event.target)) {
+        if (state.page === "accounts" && event.key === "/" && !isTypingTarget(event.target)) {
           event.preventDefault();
           byId("searchInput").focus();
         }
