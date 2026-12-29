@@ -495,6 +495,7 @@
     .copy-btn:hover { background: var(--surface-3); color: var(--text); opacity: 1; }
 
     .accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: stretch; gap: 14px; margin-top: 14px; }
+    .accounts-grid.is-list { display: flex; flex-direction: column; gap: 8px; }
     .account-card {
       position: relative;
       min-width: 0;
@@ -567,6 +568,47 @@
     .fact-chip .icon { width: 13px; height: 13px; color: var(--text-3); }
     .card-actions { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
     .card-actions .btn { flex: 0 0 auto; }
+
+    .account-row {
+      display: grid;
+      grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.35fr) auto;
+      align-items: center;
+      gap: 10px 20px;
+      min-width: 0;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      cursor: pointer;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+    }
+    .account-row:hover { border-color: var(--border-strong); box-shadow: 0 8px 20px -14px rgba(0, 0, 0, .16); }
+    .account-row.is-selected { border-color: color-mix(in srgb, var(--text) 48%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 26%, transparent); }
+    .account-row.is-disabled { background: color-mix(in srgb, var(--surface) 72%, var(--surface-2)); }
+    .account-row.is-disabled > :not(.card-actions) { opacity: .68; }
+    .row-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .row-identity .card-check { align-self: center; }
+    .row-identity .card-identity { flex: 1 1 auto; }
+    .row-identity .status-badge { margin-left: 4px; }
+    .row-quota { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .row-meter .meter-label-row { gap: 10px; }
+    .row-meter .meter-title { display: none; }
+    .row-meter .meter-meta { margin-left: auto; }
+    .row-meter .meter-sub-row, .row-meter .meter-sub-soon { display: none; }
+    .row-meter .quota-idle-strip { padding: 7px 10px; text-align: left; }
+    .row-quota .wallet-grid { gap: 5px; }
+    .row-quota .wallet-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 7px; }
+    .row-quota .wallet-label { font-size: 10px; }
+    .row-quota .wallet-value { margin-top: 0; font-size: 11.5px; }
+    .row-quota .wallet-expiry { display: none; }
+    .row-status { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+    .row-status .fact-chip { min-height: 26px; }
+    .row-status .card-actions { gap: 5px; }
+    .row-status .btn-card-action { height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
+    .row-status .fact-chip:first-child { margin-right: auto; }
+    .row-status .btn-label { display: inline; }
+    .row-status .badge:not(.badge-success):not(.badge-danger):not(.badge-warning) { display: none; }
     .btn-card-action { height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
 
     .empty-state { grid-column: 1 / -1; min-height: 260px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; border: 1px dashed var(--border-strong); border-radius: 14px; background: color-mix(in srgb, var(--surface) 76%, transparent); }
@@ -692,6 +734,8 @@
       .strip-hero { border-right: 0; border-bottom: 1px solid var(--border); }
       .strip-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .brand-sub { max-width: 520px; }
+      .account-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+      .row-status { grid-column: 1 / -1; }
     }
     @media (max-width: 700px) {
       .topbar-inner { padding: 14px 12px 8px; align-items: flex-start; }
@@ -714,6 +758,8 @@
       .workbench-right { justify-content: flex-start; }
       .search-box { width: 100%; }
       .accounts-grid { grid-template-columns: 1fr; }
+      .account-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .row-status { flex-wrap: wrap; }
       .modal-backdrop { padding: 8px; align-items: flex-end; }
       .modal { width: 100%; max-height: 92vh; border-radius: 18px 18px 12px 12px; }
       .modal-header, .modal-body, .modal-footer { padding-left: 14px; padding-right: 14px; }
@@ -732,6 +778,8 @@
       .wallet-grid { grid-template-columns: 1fr; }
       .card-footer { flex-wrap: wrap; }
       .card-actions { flex-wrap: wrap; }
+      .account-row { padding: 10px 12px; }
+      .row-status { gap: 5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -853,6 +901,10 @@
           </div>
         </div>
         <div class="workbench-right">
+          <div class="segmented" id="viewSegmented" role="group" aria-label="账号展示方式">
+            <button type="button" class="segment active" data-view="card" aria-pressed="true">卡片</button>
+            <button type="button" class="segment" data-view="list" aria-pressed="false">列表</button>
+          </div>
           <label class="check-label toolbar-check"><input id="selectAll" class="checkbox" type="checkbox"><span>全选</span></label>
           <button id="btnExport" type="button" class="btn btn-secondary btn-sm" disabled>
             <svg class="icon icon-sm"><use href="#i-download"></use></svg><span class="btn-label">导出</span>
@@ -1056,12 +1108,14 @@
     const SESSION_KEY = "cpa_qwenwork_mgmt_key_session";
     const LOCAL_KEY = "cpa_qwenwork_mgmt_key";
     const THEME_KEY = "cpa_qwenwork_theme";
+    const VIEW_KEY = "cpa_qwenwork_view";
     const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
     const state = {
       dashboard: null,
       accounts: [],
       filter: "all",
+      view: "card",
       query: "",
       selected: new Set(),
       lastFocused: null,
@@ -1696,6 +1750,36 @@
       byId("countIssue").textContent = String(issues);
     }
 
+    function readSavedView() {
+      try {
+        const saved = localStorage.getItem(VIEW_KEY);
+        return saved === "list" || saved === "card" ? saved : "";
+      } catch (_) { return ""; }
+    }
+
+    function updateViewButtons() {
+      const grid = byId("accountsGrid");
+      if (grid) grid.classList.toggle("is-list", state.view === "list");
+      document.querySelectorAll("#viewSegmented .segment").forEach((button) => {
+        const active = button.dataset.view === state.view;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    function setView(view) {
+      const next = view === "list" ? "list" : "card";
+      state.view = next;
+      try { localStorage.setItem(VIEW_KEY, next); } catch (_) {}
+      updateViewButtons();
+      renderAccounts();
+    }
+
+    function initView() {
+      state.view = readSavedView() || "card";
+      updateViewButtons();
+    }
+
     function updateFilterButtons() {
       document.querySelectorAll("#filterSegmented .segment").forEach((button) => {
         const active = button.dataset.filter === state.filter;
@@ -1723,6 +1807,7 @@
     function renderAll() {
       updateStats();
       updateFilterButtons();
+      updateViewButtons();
       renderAccounts();
       syncSelectionUI();
     }
@@ -1798,7 +1883,7 @@
       }
       clearNode(grid);
       const fragment = document.createDocumentFragment();
-      accounts.forEach((account) => fragment.appendChild(buildAccountCard(account)));
+      accounts.forEach((account) => fragment.appendChild(state.view === "list" ? buildAccountRow(account) : buildAccountCard(account)));
       grid.appendChild(fragment);
     }
 
@@ -1984,6 +2069,93 @@
       footer.append(facts, actions);
       card.appendChild(footer);
       return card;
+    }
+
+    function buildAccountRow(account) {
+      const key = accountKey(account);
+      const health = evaluateAccountHealth(account);
+      const row = elem("article", "account-row" + (account.disabled ? " is-disabled" : "") + (state.selected.has(key) ? " is-selected" : ""));
+      row.dataset.key = key;
+      row.title = "点击查看模型目录";
+      row.addEventListener("click", (event) => {
+        if (event.target && event.target.closest("button, label, input")) return;
+        openModelsModal(account);
+      });
+
+      const identity = elem("div", "row-identity");
+      const checkWrap = elem("label", "card-check");
+      const checkbox = elem("input", "checkbox");
+      checkbox.type = "checkbox";
+      checkbox.checked = state.selected.has(key);
+      checkbox.disabled = !key;
+      checkbox.setAttribute("aria-label", "选择账号 " + accountName(account));
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked && key) state.selected.add(key);
+        else state.selected.delete(key);
+        row.classList.toggle("is-selected", checkbox.checked);
+        syncSelectionUI();
+      });
+      checkWrap.appendChild(checkbox);
+
+      const accountInfo = elem("div", "card-identity");
+      const name = elem("div", "card-name", accountName(account));
+      name.title = accountName(account);
+      accountInfo.appendChild(name);
+      const metaLine = elem("div", "card-meta-line");
+      metaLine.appendChild(elem("span", "", kindLabel(account.kind)));
+      if (account.plan) metaLine.appendChild(badge(account.plan, "neutral"));
+      accountInfo.appendChild(metaLine);
+      const statusBadge = badge(health.label, health.variant, true);
+      statusBadge.classList.add("status-badge");
+      statusBadge.title = tokenExpiryText(account);
+      identity.append(checkWrap, accountInfo, statusBadge);
+
+      const quota = buildQuotaBlock(account);
+      quota.classList.add("row-quota");
+      const meterRows = quota.querySelectorAll(".meter-row");
+      if (meterRows.length > 1) {
+        const labels = Array.from(meterRows).map((item) => {
+          const title = item.querySelector(".meter-title");
+          return title ? title.textContent : "";
+        });
+        const primary = meterRows[0];
+        const primaryLabelRow = primary.querySelector(".meter-label-row");
+        const primaryMeta = primary.querySelector(".meter-meta");
+        const primaryTitle = primary.querySelector(".meter-title");
+        if (primaryTitle) primaryTitle.textContent = labels.join(" · ");
+        if (primaryLabelRow && primaryMeta) primaryLabelRow.appendChild(primaryMeta);
+        for (let index = 1; index < meterRows.length; index++) {
+          const meta = meterRows[index].querySelector(".meter-meta");
+          if (meta) meta.remove();
+          meterRows[index].remove();
+        }
+      }
+
+      const right = elem("div", "row-status");
+      const modelChip = elem("span", "fact-chip");
+      modelChip.append(icon("cube"), document.createTextNode((Number(account.models) || 0) + " 个模型"));
+      right.append(modelChip, badge(sourceLabel(account.models_source, true), sourceBadgeVariant(account.models_source)));
+
+      const actions = elem("div", "card-actions");
+      const modelsButton = elem("button", "btn btn-secondary btn-card-action");
+      modelsButton.type = "button";
+      modelsButton.append(icon("layers", "icon icon-sm"), elem("span", "btn-label", "模型"));
+      modelsButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openModelsModal(account);
+      });
+      const toggleButton = elem("button", "btn btn-card-action " + (account.disabled ? "btn-secondary" : "btn-danger-ghost"));
+      toggleButton.type = "button";
+      toggleButton.append(icon("power", "icon icon-sm"), elem("span", "btn-label", account.disabled ? "启用" : "禁用"));
+      toggleButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleAccount(account, toggleButton);
+      });
+      actions.append(modelsButton, toggleButton);
+      right.appendChild(actions);
+
+      row.append(identity, quota, right);
+      return row;
     }
 
     function syncSelectionUI() {
@@ -2822,6 +2994,11 @@
         renderAccounts();
         syncSelectionUI();
       });
+      byId("viewSegmented").addEventListener("click", (event) => {
+        const button = event.target.closest(".segment");
+        if (!button) return;
+        setView(button.dataset.view);
+      });
       byId("selectAll").addEventListener("change", (event) => toggleSelectAll(event.target.checked));
 
       document.querySelectorAll("[data-close-modal]").forEach((button) => {
@@ -2921,6 +3098,7 @@
 
     function init() {
       initTheme();
+      initView();
       consumeQueryKey();
       resetTransferState();
       bindEvents();
