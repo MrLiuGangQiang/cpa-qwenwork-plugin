@@ -68,7 +68,7 @@ CPA 请求
 1. 从 [Releases](https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases) 下载对应平台的压缩包，例如：
 
 ```text
-cpa-qwenwork_0.3.6_linux_amd64.zip
+cpa-qwenwork_0.3.7_linux_amd64.zip
 ```
 
 2. 解压得到平台动态库：
@@ -86,7 +86,7 @@ cpa-qwenwork_0.3.6_linux_amd64.zip
 例如 Linux amd64：
 
 ```text
-<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.6.so
+<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.3.7.so
 ```
 
 4. 在 `config.yaml` 启用：
@@ -108,7 +108,7 @@ plugins:
 安装并启用插件后，在 CPA 侧栏的插件菜单中打开 **QwenWork**，即可进入 **QwenWork 控制面板**：
 
 - 查看每个账号的启用状态、套餐、Token 过期状态、个人钱包或企业共享额度；
-- 支持在「卡片」和「列表」视图之间切换，列表视图更紧凑，并会记住当前视图偏好；
+- 支持在「卡片」和「列表」视图之间切换；列表视图使用单一整体容器并记住当前视图偏好；
 - 通过 OAuth 设备码登录添加账号，支持多账号管理；
 - 按账号查看动态发现的模型目录、上下文长度、输出上限、视觉与推理能力，并可手动刷新模型缓存；
 - 启用/禁用账号；当前插件 ABI 没有 `host.auth.delete`，彻底删除仍请在 CPA 凭证页操作；
@@ -225,17 +225,17 @@ plugins:
 ```bash
 # Linux
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.6" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.7" \
   -o bin/cpa-qwenwork.so ./cmd/qwenwork-plugin
 
 # macOS
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.6" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.7" \
   -o bin/cpa-qwenwork.dylib ./cmd/qwenwork-plugin
 
 # Windows
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.6" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.3.7" \
   -o bin/cpa-qwenwork.dll ./cmd/qwenwork-plugin
 ```
 
