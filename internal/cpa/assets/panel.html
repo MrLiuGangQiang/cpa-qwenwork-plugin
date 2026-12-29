@@ -848,18 +848,18 @@
       <section class="overview-strip" aria-label="账号概览">
         <div class="strip-hero">
           <div class="strip-eyebrow">
-            <span>ACCOUNT AVAILABILITY · 可用账号</span>
-            <span id="valActivePct">--%</span>
+            <span>REMAINING CREDITS · 剩余总积分</span>
+            <span id="valCreditsPct">--%</span>
           </div>
           <div class="strip-hero-value-row">
-            <div id="valActive" class="strip-hero-figure">--</div>
-            <span class="strip-hero-unit">/ <span id="valTotal">--</span> 个账号</span>
+            <div id="valTotalCredits" class="strip-hero-figure">--</div>
+            <span class="strip-hero-unit">积分</span>
           </div>
           <div class="ratio-bar" aria-hidden="true">
-            <span id="overviewRatioActive" class="ratio-seg-remain" style="width:0%"></span>
-            <span id="overviewRatioRest" class="ratio-seg-used" style="width:0%"></span>
+            <span id="overviewRatioRemain" class="ratio-seg-remain" style="width:0%"></span>
+            <span id="overviewRatioUsed" class="ratio-seg-used" style="width:0%"></span>
           </div>
-          <div id="valActiveDesc" class="strip-hero-meta">等待读取 CPA 账号</div>
+          <div id="valCreditsDesc" class="strip-hero-meta">总额度 --</div>
         </div>
         <div class="strip-cells">
           <div class="strip-cell">
@@ -1701,6 +1701,32 @@
       }
     }
 
+    function creditSummaryForAccount(account) {
+      const quota = account && account.quota;
+      if (!quota) return { remaining: 0, total: 0, expiring: 0 };
+      let remaining = Number(quota.credit_remaining);
+      let total = Number(quota.credit_total);
+      let expiring = Number(quota.expiring_credits || 0);
+      if (!Number.isFinite(remaining) || !Number.isFinite(total)) {
+        if (quota.shared) {
+          remaining = Number(quota.remaining || 0);
+          total = Number(quota.total || 0);
+        } else {
+          const buckets = [quota.monthly, quota.longterm, quota.daily]
+            .filter((value) => value !== null && value !== undefined && value !== "")
+            .map(Number)
+            .filter(Number.isFinite);
+          remaining = buckets.length ? buckets.reduce((sum, value) => sum + value, 0) : Number(quota.remaining || 0);
+          total = Number(quota.total || 0);
+        }
+      }
+      return {
+        remaining: Number.isFinite(remaining) ? Math.max(0, remaining) : 0,
+        total: Number.isFinite(total) ? Math.max(0, total) : 0,
+        expiring: Number.isFinite(expiring) ? Math.max(0, expiring) : 0
+      };
+    }
+
     function updateStats() {
       const all = state.accounts;
       const total = all.length;
@@ -1712,18 +1738,26 @@
       const maxModels = all.reduce((max, item) => Math.max(max, Number(item.models || 0)), 0);
       const discovered = all.filter((item) => ["cache", "discovered"].includes(String(item.models_source || "").toLowerCase())).length;
       const prefix = (state.dashboard && state.dashboard.model_prefix) || "";
-      const activePct = total ? (active / total) * 100 : 0;
+      const credit = all.reduce((sum, item) => {
+        const one = creditSummaryForAccount(item);
+        sum.remaining += one.remaining;
+        sum.total += one.total;
+        sum.expiring += one.expiring;
+        return sum;
+      }, { remaining: 0, total: 0, expiring: 0 });
+      const creditPct = credit.total > 0 ? Math.max(0, Math.min(100, (credit.remaining / credit.total) * 100)) : 0;
 
       byId("headerMeta").textContent = total
         ? "共 " + total + " 个账号 · 启用 " + active + " · 禁用 " + disabled + " · 动态模型 " + maxModels
         : "正在读取 CPA 账号列表";
       byId("navAccountCount").textContent = String(total);
-      byId("valActive").textContent = String(active);
-      byId("valTotal").textContent = String(total);
-      byId("valActivePct").textContent = total ? activePct.toFixed(0) + "%" : "--%";
-      byId("overviewRatioActive").style.width = (total ? activePct : 0).toFixed(1) + "%";
-      byId("overviewRatioRest").style.width = (total ? 100 - activePct : 0).toFixed(1) + "%";
-      byId("valActiveDesc").textContent = total ? "共 " + total + " 个账号 · 异常 " + issues : "等待读取 CPA 账号";
+      byId("valTotalCredits").textContent = credit.total > 0 || credit.remaining > 0 ? fmtCredits(credit.remaining) : "--";
+      byId("valCreditsPct").textContent = credit.total > 0 ? creditPct.toFixed(0) + "% 剩余" : "--%";
+      byId("overviewRatioRemain").style.width = (credit.total > 0 ? creditPct : 0).toFixed(1) + "%";
+      byId("overviewRatioUsed").style.width = (credit.total > 0 ? 100 - creditPct : 0).toFixed(1) + "%";
+      let creditDesc = credit.total > 0 ? "总额度 " + fmtCredits(credit.total) : "总额度 --";
+      if (credit.expiring > 0) creditDesc += " · 近期到期 " + fmtCredits(credit.expiring);
+      byId("valCreditsDesc").textContent = creditDesc;
       byId("valTotalCreds").textContent = String(total);
       byId("valTotalDesc").textContent = total ? "OAuth " + oauth + " · 本机 " + local + " · 活跃 " + active : "等待加载";
       byId("valModels").textContent = String(maxModels);

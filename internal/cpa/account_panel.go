@@ -14,14 +14,18 @@ import (
 )
 
 type accountQuotaSummary struct {
-	Remaining *float64 `json:"remaining,omitempty"`
-	Total     *float64 `json:"total,omitempty"`
-	Used      *float64 `json:"used,omitempty"`
-	Exceeded  bool     `json:"exceeded,omitempty"`
-	Shared    bool     `json:"shared,omitempty"`
-	Daily     *float64 `json:"daily,omitempty"`
-	Monthly   *float64 `json:"monthly,omitempty"`
-	Longterm  *float64 `json:"longterm,omitempty"`
+	Remaining       *float64 `json:"remaining,omitempty"`
+	Total           *float64 `json:"total,omitempty"`
+	Used            *float64 `json:"used,omitempty"`
+	Exceeded        bool     `json:"exceeded,omitempty"`
+	Shared          bool     `json:"shared,omitempty"`
+	Daily           *float64 `json:"daily,omitempty"`
+	Monthly         *float64 `json:"monthly,omitempty"`
+	Longterm        *float64 `json:"longterm,omitempty"`
+	CreditRemaining *float64 `json:"credit_remaining,omitempty"`
+	CreditTotal     *float64 `json:"credit_total,omitempty"`
+	ExpiringCredits *float64 `json:"expiring_credits,omitempty"`
+	ExpiringAt      string   `json:"expiring_at,omitempty"`
 
 	DailyExpiresAt    string `json:"daily_expires_at,omitempty"`
 	MonthlyResetAt    string `json:"monthly_reset_at,omitempty"`
@@ -217,12 +221,71 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 		if summary.NextResetAt == "" {
 			summary.NextResetAt = resolveMonthlyResetTime(acct, wallets, now)
 		}
+		remaining := nonNegativeFloat(summary.Remaining)
+		if summary.Exceeded {
+			remaining = 0
+		}
+		total := nonNegativeFloat(summary.Total)
+		summary.CreditRemaining = &remaining
+		summary.CreditTotal = &total
 	} else {
 		summary.DailyExpiresAt, summary.LongtermExpiresAt = personalBucketResetTimes(wallets, now)
 		summary.MonthlyResetAt = resolveMonthlyResetTime(acct, wallets, now)
+		baselineID := firstNonEmpty(entry.ID, authIndex)
+		if remaining, total, ok := personalCreditTotals(baselineID, wallets); ok {
+			if total <= 0 {
+				total = nonNegativeFloat(summary.Total)
+			}
+			summary.CreditRemaining = &remaining
+			summary.CreditTotal = &total
+		} else if summary.Remaining != nil || summary.Total != nil {
+			remaining := nonNegativeFloat(summary.Remaining)
+			total := nonNegativeFloat(summary.Total)
+			summary.CreditRemaining = &remaining
+			summary.CreditTotal = &total
+		}
+		if summary.Longterm != nil && *summary.Longterm > 0 && summary.LongtermExpiresAt != "" {
+			expiring := *summary.Longterm
+			summary.ExpiringCredits = &expiring
+			summary.ExpiringAt = summary.LongtermExpiresAt
+		}
 	}
 	account.Quota = summary
 	return account
+}
+
+func nonNegativeFloat(value *float64) float64 {
+	if value == nil || *value < 0 {
+		return 0
+	}
+	return *value
+}
+
+func personalCreditTotals(authID string, wallets walletsResponse) (remaining float64, total float64, ok bool) {
+	balances := wallets.Data
+	monthly := balances.MonthlyCredits.TotalBalance
+	longterm := balances.LongtermCredits.TotalBalance
+	daily := balances.DailyCredits.TotalBalance
+	if monthly == nil && longterm == nil && daily == nil {
+		return 0, 0, false
+	}
+	baseline := loadBaseline()
+	accumulate := func(key string, value *float64) {
+		if value == nil || *value < 0 {
+			return
+		}
+		remaining += *value
+		peak := baseline.Peaks[key]
+		if peak < *value {
+			peak = *value
+		}
+		total += peak
+		ok = true
+	}
+	accumulate(authID+":月度", monthly)
+	accumulate(authID+":长期", longterm)
+	accumulate(authID+":每日", daily)
+	return remaining, total, ok
 }
 
 func credentialTokenExpired(raw string) bool {

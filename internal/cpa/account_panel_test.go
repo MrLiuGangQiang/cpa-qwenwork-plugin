@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -205,6 +207,9 @@ func TestDashboardUsesHostCallbacksAndQuota(t *testing.T) {
 	if account.Quota.NextResetAt != resetAt {
 		t.Fatalf("dashboard enterprise reset = %q, want %q", account.Quota.NextResetAt, resetAt)
 	}
+	if account.Quota.CreditRemaining == nil || *account.Quota.CreditRemaining != 80 || account.Quota.CreditTotal == nil || *account.Quota.CreditTotal != 100 || account.Quota.ExpiringCredits != nil {
+		t.Fatalf("dashboard credit summary = %#v", account.Quota)
+	}
 	if account.Models != len(modelDefs) || account.ModelsSource != "fallback" || account.Error != "" {
 		t.Fatalf("dashboard model state = %#v", account)
 	}
@@ -220,6 +225,13 @@ func TestDashboardUsesHostCallbacksAndQuota(t *testing.T) {
 }
 
 func TestDashboardPersonalQuotaExpiries(t *testing.T) {
+	cacheDir := t.TempDir()
+	t.Setenv("LOCALAPPDATA", cacheDir)
+	t.Setenv("XDG_CACHE_HOME", cacheDir)
+	t.Setenv("HOME", cacheDir)
+	if err := os.WriteFile(baselinePath(), []byte(`{"peaks":{"qwenwork-personal:月度":1000,"qwenwork-personal:长期":500,"qwenwork-personal:每日":50}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	cstZone := time.FixedZone("CST", 8*3600)
 	now := time.Now().In(cstZone).Truncate(time.Second)
 	dailyExpiresAt := now.Add(20 * time.Hour).Format(time.RFC3339)
@@ -268,6 +280,12 @@ func TestDashboardPersonalQuotaExpiries(t *testing.T) {
 	}
 	if quota.DailyExpiresAt != dailyExpiresAt || quota.MonthlyResetAt != monthlyFirstExpiresAt || quota.LongtermExpiresAt != longtermExpiresAt || quota.NextResetAt != "" {
 		t.Fatalf("personal quota expiries = %#v", quota)
+	}
+	if quota.CreditRemaining == nil || math.Abs(*quota.CreditRemaining-919.9989) > 1e-6 || quota.CreditTotal == nil || *quota.CreditTotal != 1550 {
+		t.Fatalf("personal credit summary = %#v", quota)
+	}
+	if quota.ExpiringCredits == nil || *quota.ExpiringCredits != 300 || quota.ExpiringAt != longtermExpiresAt {
+		t.Fatalf("personal expiring credits = %#v", quota)
 	}
 }
 
