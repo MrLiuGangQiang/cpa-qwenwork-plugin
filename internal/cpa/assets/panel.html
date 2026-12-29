@@ -495,7 +495,7 @@
     .copy-btn:hover { background: var(--surface-3); color: var(--text); opacity: 1; }
 
     .accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: stretch; gap: 14px; margin-top: 14px; }
-    .accounts-grid.is-list { display: flex; flex-direction: column; gap: 8px; }
+    .accounts-grid.is-list { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-xs); overflow: hidden; }
     .account-card {
       position: relative;
       min-width: 0;
@@ -571,44 +571,39 @@
 
     .account-row {
       display: grid;
-      grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.35fr) auto;
+      grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.3fr) auto;
       align-items: center;
-      gap: 10px 20px;
+      gap: 10px 22px;
       min-width: 0;
-      padding: 12px 16px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--surface);
-      box-shadow: var(--shadow-xs);
+      padding: 13px 16px;
+      background: transparent;
       cursor: pointer;
-      transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+      transition: background-color 140ms ease;
     }
-    .account-row:hover { border-color: var(--border-strong); box-shadow: 0 8px 20px -14px rgba(0, 0, 0, .16); }
-    .account-row.is-selected { border-color: color-mix(in srgb, var(--text) 48%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 26%, transparent); }
-    .account-row.is-disabled { background: color-mix(in srgb, var(--surface) 72%, var(--surface-2)); }
-    .account-row.is-disabled > :not(.card-actions) { opacity: .68; }
+    .account-row + .account-row { border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent); }
+    .account-row:hover { background: var(--surface-hover); }
+    .account-row.is-selected { background: color-mix(in srgb, var(--text) 4.5%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--text) 55%, transparent); }
+    .account-row.is-disabled { background: color-mix(in srgb, var(--surface-2) 68%, transparent); }
+    .account-row.is-disabled .row-identity, .account-row.is-disabled .row-quota { opacity: .68; }
     .row-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .row-identity .card-check { align-self: center; }
     .row-identity .card-identity { flex: 1 1 auto; }
-    .row-identity .status-badge { margin-left: 4px; }
-    .row-quota { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .row-meter .meter-label-row { gap: 10px; }
-    .row-meter .meter-title { display: none; }
-    .row-meter .meter-meta { margin-left: auto; }
-    .row-meter .meter-sub-row, .row-meter .meter-sub-soon { display: none; }
-    .row-meter .quota-idle-strip { padding: 7px 10px; text-align: left; }
-    .row-quota .wallet-grid { gap: 5px; }
-    .row-quota .wallet-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 7px; }
-    .row-quota .wallet-label { font-size: 10px; }
-    .row-quota .wallet-value { margin-top: 0; font-size: 11.5px; }
-    .row-quota .wallet-expiry { display: none; }
-    .row-status { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+    .row-identity .card-meta-line .status-badge { margin-left: 2px; }
+    .row-quota { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+    .row-meter-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; color: var(--text-2); font: 500 11.5px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; }
+    .row-meter-credits { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-meter-meta .meter-pct { flex: 0 0 auto; color: var(--text); font-weight: 650; }
+    .row-quota .meter-track { height: 6px; }
+    .row-wallet-line { display: flex; align-items: baseline; min-width: 0; overflow: hidden; }
+    .row-wallet-item { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 5px; padding: 0 9px; border-left: 1px solid color-mix(in srgb, var(--border) 78%, transparent); white-space: nowrap; }
+    .row-wallet-item:first-child { padding-left: 0; border-left: 0; }
+    .row-wallet-label { flex: 0 0 auto; color: var(--text-3); font-size: 10.5px; font-weight: 600; }
+    .row-wallet-number { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); font: 650 12.5px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+    .row-quota-idle { padding: 5px 9px; border: 1px dashed var(--border); border-radius: 8px; color: var(--text-3); font-size: 11px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-status { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; min-width: 0; }
     .row-status .fact-chip { min-height: 26px; }
     .row-status .card-actions { gap: 5px; }
     .row-status .btn-card-action { height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
-    .row-status .fact-chip:first-child { margin-right: auto; }
-    .row-status .btn-label { display: inline; }
-    .row-status .badge:not(.badge-success):not(.badge-danger):not(.badge-warning) { display: none; }
     .btn-card-action { height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
 
     .empty-state { grid-column: 1 / -1; min-height: 260px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; border: 1px dashed var(--border-strong); border-radius: 14px; background: color-mix(in srgb, var(--surface) 76%, transparent); }
@@ -734,8 +729,8 @@
       .strip-hero { border-right: 0; border-bottom: 1px solid var(--border); }
       .strip-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .brand-sub { max-width: 520px; }
-      .account-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
-      .row-status { grid-column: 1 / -1; }
+      .account-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px 18px; }
+      .row-status { grid-column: 1 / -1; padding-top: 2px; }
     }
     @media (max-width: 700px) {
       .topbar-inner { padding: 14px 12px 8px; align-items: flex-start; }
@@ -2071,6 +2066,61 @@
       return card;
     }
 
+    function buildRowMeter(box, remaining, total, pct, exhausted, titleText) {
+      if (titleText) box.title = titleText;
+      const meta = elem("div", "row-meter-meta");
+      meta.append(
+        elem("span", "row-meter-credits", fmtCredits(remaining) + " / " + fmtCredits(total)),
+        elem("span", "meter-pct", pct.toFixed(0) + "%")
+      );
+      const track = elem("div", "meter-track");
+      const fill = elem("div", "meter-fill " + (exhausted || pct <= 10 ? "meter-fill-danger" : (pct <= 30 ? "meter-fill-warning" : "meter-fill-healthy")));
+      fill.style.width = pct.toFixed(1) + "%";
+      track.appendChild(fill);
+      box.append(meta, track);
+      return box;
+    }
+
+    function buildRowQuota(account) {
+      const box = elem("div", "row-quota");
+      if (account.disabled) {
+        box.appendChild(elem("div", "row-quota-idle", "账号已禁用"));
+        return box;
+      }
+      const quota = account.quota;
+      if (!quota) {
+        const message = account.error ? "额度查询失败：" + account.error : "暂无额度数据";
+        const idle = elem("div", "row-quota-idle", message);
+        idle.title = message;
+        box.appendChild(idle);
+        return box;
+      }
+      if (quota.shared) {
+        const exhausted = Boolean(quota.exceeded || (Number(quota.total || 0) > 0 && Number(quota.remaining || 0) <= 0));
+        const pct = exhausted ? 0 : clampPercent(quota.remaining, quota.total);
+        const detail = ["企业共享额度"];
+        if (quota.used !== null && quota.used !== undefined) detail.push("个人已用 " + fmtCredits(quota.used) + " 积分");
+        return buildRowMeter(box, quota.remaining, quota.total, pct, exhausted, detail.join(" · "));
+      }
+      if (quota.remaining !== null && quota.remaining !== undefined && Number(quota.total || 0) > 0) {
+        const exhausted = Boolean(quota.exceeded || Number(quota.remaining || 0) <= 0);
+        const pct = exhausted ? 0 : clampPercent(quota.remaining, quota.total);
+        return buildRowMeter(box, quota.remaining, quota.total, pct, exhausted, "个人钱包额度");
+      }
+      const line = elem("div", "row-wallet-line");
+      [
+        ["月度", quota.monthly],
+        ["其他", quota.longterm],
+        ["每日", quota.daily]
+      ].forEach(([label, value]) => {
+        const item = elem("span", "row-wallet-item");
+        item.append(elem("span", "row-wallet-label", label), elem("span", "row-wallet-number", fmtCredits(value)));
+        line.appendChild(item);
+      });
+      box.appendChild(line);
+      return box;
+    }
+
     function buildAccountRow(account) {
       const key = accountKey(account);
       const health = evaluateAccountHealth(account);
@@ -2104,37 +2154,18 @@
       const metaLine = elem("div", "card-meta-line");
       metaLine.appendChild(elem("span", "", kindLabel(account.kind)));
       if (account.plan) metaLine.appendChild(badge(account.plan, "neutral"));
-      accountInfo.appendChild(metaLine);
       const statusBadge = badge(health.label, health.variant, true);
       statusBadge.classList.add("status-badge");
       statusBadge.title = tokenExpiryText(account);
-      identity.append(checkWrap, accountInfo, statusBadge);
-
-      const quota = buildQuotaBlock(account);
-      quota.classList.add("row-quota");
-      const meterRows = quota.querySelectorAll(".meter-row");
-      if (meterRows.length > 1) {
-        const labels = Array.from(meterRows).map((item) => {
-          const title = item.querySelector(".meter-title");
-          return title ? title.textContent : "";
-        });
-        const primary = meterRows[0];
-        const primaryLabelRow = primary.querySelector(".meter-label-row");
-        const primaryMeta = primary.querySelector(".meter-meta");
-        const primaryTitle = primary.querySelector(".meter-title");
-        if (primaryTitle) primaryTitle.textContent = labels.join(" · ");
-        if (primaryLabelRow && primaryMeta) primaryLabelRow.appendChild(primaryMeta);
-        for (let index = 1; index < meterRows.length; index++) {
-          const meta = meterRows[index].querySelector(".meter-meta");
-          if (meta) meta.remove();
-          meterRows[index].remove();
-        }
-      }
+      metaLine.appendChild(statusBadge);
+      accountInfo.appendChild(metaLine);
+      identity.append(checkWrap, accountInfo);
 
       const right = elem("div", "row-status");
       const modelChip = elem("span", "fact-chip");
       modelChip.append(icon("cube"), document.createTextNode((Number(account.models) || 0) + " 个模型"));
-      right.append(modelChip, badge(sourceLabel(account.models_source, true), sourceBadgeVariant(account.models_source)));
+      modelChip.title = "模型来源：" + sourceLabel(account.models_source, false);
+      right.appendChild(modelChip);
 
       const actions = elem("div", "card-actions");
       const modelsButton = elem("button", "btn btn-secondary btn-card-action");
@@ -2154,7 +2185,7 @@
       actions.append(modelsButton, toggleButton);
       right.appendChild(actions);
 
-      row.append(identity, quota, right);
+      row.append(identity, buildRowQuota(account), right);
       return row;
     }
 
