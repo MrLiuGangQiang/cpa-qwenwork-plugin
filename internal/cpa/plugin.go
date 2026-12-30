@@ -54,6 +54,7 @@ type Plugin struct {
 	modelCache map[string]cachedModelCatalog
 
 	accountOpMu sync.Mutex
+	renewals    renewalGroup
 	history     historyStore
 	routing     routingState
 	updates     releaseCache

@@ -64,9 +64,13 @@ type credential struct {
 
 func credentialFromStorage(raw []byte, cfg PluginConfig) (*credential, error) {
 	var f credentialFile
-	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &f)
+	if len(raw) > 0 && json.Unmarshal(raw, &f) != nil {
+		return nil, errors.New("无法解析千问办公凭证")
 	}
+	return credentialFromFile(f, cfg)
+}
+
+func credentialFromFile(f credentialFile, cfg PluginConfig) (*credential, error) {
 	cred := &credential{
 		token:        strings.TrimSpace(f.Token),
 		refreshToken: strings.TrimSpace(f.RefreshToken),
@@ -76,7 +80,7 @@ func credentialFromStorage(raw []byte, cfg PluginConfig) (*credential, error) {
 		uid:          strings.TrimSpace(f.UID),
 		label:        firstNonEmpty(f.Label, f.DisplayName, f.Name, f.UID, f.AccountID),
 		email:        strings.TrimSpace(f.Email),
-		oauth:        f.AuthKind == "oauth",
+		oauth:        strings.EqualFold(strings.TrimSpace(f.AuthKind), "oauth"),
 	}
 	if cred.authDir == "" {
 		cred.authDir = cfg.AuthDir
@@ -85,6 +89,9 @@ func credentialFromStorage(raw []byte, cfg PluginConfig) (*credential, error) {
 		cred.origin = defaultOrigin
 	}
 	if cred.token == "" {
+		if cred.oauth || (!localAccount(f) && f.RefreshToken != "") {
+			return nil, errors.New("OAuth 访问令牌缺失，请重新授权")
+		}
 		doc, err := readAuth(cred.authDir)
 		if err != nil {
 			return nil, err
@@ -140,8 +147,11 @@ func mintLocked(cred *credential, key string) (*sessionTicket, error) {
 	}
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return nil, errDeviceUnauthorized
+	}
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
-		return nil, fmt.Errorf("desktop-sessions HTTP %d: %s", resp.StatusCode, truncate(string(body), 200))
+		return nil, fmt.Errorf("desktop-sessions HTTP %d", resp.StatusCode)
 	}
 	var out struct {
 		AccessToken string `json:"access_token"`

@@ -23,19 +23,23 @@ func (p *Plugin) editableAccount(index string) (hostAuthRecord, error) {
 }
 
 // Preserve all provider/host extension fields, even unknown JSON numbers.
-func (p *Plugin) saveAccountPatch(record hostAuthRecord, patch map[string]any) error {
+func patchCredential(raw []byte, patch map[string]any) ([]byte, error) {
 	var fields map[string]json.RawMessage
-	if json.Unmarshal(record.RawJSON, &fields) != nil || fields == nil {
-		return errors.New("凭证无效")
+	if json.Unmarshal(raw, &fields) != nil || fields == nil {
+		return nil, errors.New("凭证无效")
 	}
 	for key, v := range patch {
 		encoded, err := json.Marshal(v)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		fields[key] = encoded
 	}
-	raw, err := json.Marshal(fields)
+	return json.Marshal(fields)
+}
+
+func (p *Plugin) saveAccountPatch(record hostAuthRecord, patch map[string]any) error {
+	raw, err := patchCredential(record.RawJSON, patch)
 	if err != nil {
 		return err
 	}
@@ -81,63 +85,39 @@ func (p *Plugin) updateModelRule(body []byte) pluginapi.ManagementResponse {
 	return managementJSONResponse(200, map[string]any{"excluded": *req.Excluded})
 }
 
-func (p *Plugin) replaceOAuth(record hostAuthRecord, next credentialFile, reauth bool) error {
-	if next.Token == "" || (reauth && (next.UID == "" || record.Doc.UID != next.UID || !officialAccount(record.Doc))) {
+func (p *Plugin) replaceOAuth(record hostAuthRecord, next credentialFile) error {
+	if next.Token == "" || next.UID == "" || record.Doc.UID != next.UID || !officialAccount(record.Doc) {
 		return errors.New("登录账号与原账号不一致或无法确认身份，原凭证未修改")
 	}
-	patch := map[string]any{
-		"token": next.Token, "expires_at": next.ExpiresAt, "refresh_token": next.RefreshToken,
-		"refresh_token_expires_at": next.RefreshExpiresAt, "updated_at": next.UpdatedAt,
-		"qwenwork_last_refresh_at": time.Now().Format(time.RFC3339),
-	}
-	if reauth {
-		patch["machine_id"] = next.MachineID
-	}
+	next.LastRefresh = time.Now().Format(time.RFC3339)
+	patch := oauthPatch(next)
+	patch["machine_id"] = next.MachineID
 	if err := p.saveAccountPatch(record, patch); err != nil {
 		return errors.New("写入 CPA 失败，请重新授权")
 	}
-	if record.Doc.Token != "" {
-		old := &credential{token: record.Doc.Token, origin: strings.TrimRight(firstNonEmpty(record.Doc.Origin, defaultOrigin), "/"), uid: record.Doc.UID}
-		invalidateSession(old)
-		p.invalidateModelCatalog(old)
-	}
+	p.invalidateOAuth(record.Doc)
 	return nil
-}
-
-func officialAccount(doc credentialFile) bool {
-	return doc.AuthKind == "oauth" && strings.TrimRight(firstNonEmpty(doc.Origin, defaultOrigin), "/") == defaultOrigin
 }
 
 func (p *Plugin) refreshAccount(body []byte) pluginapi.ManagementResponse {
 	var req struct {
 		Index string `json:"auth_index"`
 	}
-	if decodeManagementBody(body, &req) != nil || req.Index == "" {
+	if decodeManagementBody(body, &req) != nil || strings.TrimSpace(req.Index) == "" {
 		return managementErrorResponse(400, "缺少账号")
 	}
-	p.accountOpMu.Lock()
-	defer p.accountOpMu.Unlock()
 	record, err := p.editableAccount(req.Index)
 	if err != nil {
 		return managementErrorResponse(400, err.Error())
 	}
-	doc := record.Doc
-	if !officialAccount(doc) || doc.RefreshToken == "" || credentialTokenExpired(doc.RefreshExpiresAt) {
+	if !canRenew(record.Doc, time.Now()) {
 		return managementErrorResponse(409, "当前账号不能手动刷新，请重新授权或在本机客户端登录")
 	}
-	raw, _ := json.Marshal(pluginapi.AuthRefreshRequest{AuthID: doc.AccountID, StorageJSON: record.RawJSON})
-	result, err := p.handleAuthRefresh(raw)
+	updated, err := p.renewStored(record)
 	if err != nil {
-		return managementErrorResponse(502, "刷新失败，请检查网络或重新授权")
-	}
-	var next credentialFile
-	if json.Unmarshal(result.(pluginapi.AuthRefreshResponse).Auth.StorageJSON, &next) != nil {
-		return managementErrorResponse(502, "无效刷新结果")
-	}
-	if err := p.replaceOAuth(record, next, false); err != nil {
 		return managementErrorResponse(502, err.Error())
 	}
-	return managementJSONResponse(200, map[string]any{"ok": true, "expires_at": next.ExpiresAt})
+	return managementJSONResponse(200, map[string]any{"ok": true, "expires_at": updated.Doc.ExpiresAt})
 }
 
 type diagnosticCheck struct {
@@ -191,10 +171,10 @@ func (p *Plugin) diagnoseAccount(body []byte) pluginapi.ManagementResponse {
 			return "正常"
 		})
 		check("刷新条件", func() string {
-			if doc.AuthKind == "local" {
+			if localAccount(doc) {
 				return "本机客户端管理"
 			}
-			if doc.RefreshToken == "" || credentialTokenExpired(doc.RefreshExpiresAt) {
+			if !canRenew(doc, time.Now()) {
 				return "需重新授权"
 			}
 			return "具备刷新令牌（未轮换）"

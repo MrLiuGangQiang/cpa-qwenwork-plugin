@@ -11,6 +11,7 @@ function panel() {
   const ctx = { window: {}, document: { hidden: false } };
   const hook = `Object.assign(globalThis, { state, aggregateUsage, lowBalance, filteredAccounts,
     creditSummaryForAccount, expiringBuckets, evaluateAccountHealth, refreshOne, scheduleQuotaRefresh, saveSettings,
+    isIssueAccount, renewalText, refreshTokenUsable, tokenExpiryText,
     stub(fetch, load) {
       apiFetch = fetch; loadDashboard = load; renderAll = renderAccounts = showToast = setButtonBusy = () => {};
       visibleModals = () => [];
@@ -133,4 +134,25 @@ test('settings save patches only editable fields and does not commit UI state on
   input.default_model = 'work/default';
   await ui.saveSettings(event);
   assert.equal(calls.length, 1);
+});
+
+test('OAuth renewal state is independent of panel polling and distinguishes reauthorization from an outage', () => {
+  const ui = panel();
+  const account = { kind: 'oauth', can_refresh: true, renewal_at: '2030-01-01T00:00:00Z' };
+  assert.equal(ui.refreshTokenUsable(account), true); // Some grants omit refresh_token_expires_at.
+  assert.match(ui.renewalText(account), /CPA 后台/);
+  assert.equal(ui.isIssueAccount(account), false);
+  const warning = { ...account, renewal_error: '暂时无法连接' };
+  assert.equal(ui.evaluateAccountHealth(warning).label, '续期失败');
+  assert.equal(ui.tokenExpiryText(warning), warning.renewal_error);
+  assert.ok(ui.isIssueAccount(warning));
+  const expired = { ...warning, needs_reauth: true, refresh_expires_at: '2099-12-31T00:00:00Z' };
+  assert.equal(ui.evaluateAccountHealth(expired).label, '需重新授权');
+  assert.equal(ui.refreshTokenUsable(expired), false);
+  assert.match(ui.renewalText(expired), /重新授权/);
+  assert.ok(ui.isIssueAccount(expired));
+  assert.equal(ui.isIssueAccount({ ...expired, disabled: true }), false);
+  assert.match(ui.renewalText({ ...account, disabled: true }), /暂停/);
+  assert.match(ui.renewalText({ ...account, kind: 'local' }), /本机客户端/);
+  assert.equal(ui.refreshTokenUsable({ ...account, kind: 'local' }), false);
 });

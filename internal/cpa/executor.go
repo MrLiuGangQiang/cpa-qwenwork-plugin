@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -79,7 +80,24 @@ func normalizeSSELineResponseModel(line []byte, model string) []byte {
 	return append(append([]byte("data: "), updated...), ending...)
 }
 
+// Only a rejected credential should be reported to CPA as an authentication
+// failure. Network and persistence failures must not disable a working account.
+func executorAuthError(err error) error {
+	var detail *pluginabi.Error
+	if errors.As(err, &detail) {
+		return detail
+	}
+	if errors.Is(err, errDeviceUnauthorized) {
+		return pluginabi.NewError("auth_error", err.Error(), http.StatusUnauthorized)
+	}
+	return pluginabi.NewError("session_unavailable", "千问办公登录态不可用: "+err.Error(), http.StatusBadGateway)
+}
+
 func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON []byte) (*http.Response, error) {
+	return p.upstreamForAuth(model, payload, stream, storedUse("", "", storageJSON, nil))
+}
+
+func (p *Plugin) upstreamForAuth(model string, payload []byte, stream bool, use credentialUse) (*http.Response, error) {
 	cfg := p.Config()
 	clean := cfg.resolveModel(model)
 	if strings.TrimSpace(clean) == "" {
@@ -95,12 +113,10 @@ func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON
 	if body == nil {
 		return nil, pluginabi.NewError("invalid_request", "empty JSON object", 400)
 	}
-	var doc credentialFile
-	_ = json.Unmarshal(storageJSON, &doc)
-	if doc.Disabled {
+	if use.record.Doc.Disabled {
 		return nil, pluginabi.NewError("auth_disabled", "账号已禁用", 403)
 	}
-	rules := append(cfg.modelRules(), doc.ExcludedModels...)
+	rules := append(cfg.modelRules(), use.record.Doc.ExcludedModels...)
 	if excludedID(clean, cfg.ModelPrefix, rules) || excludedID(CleanModelName(model, cfg.ModelPrefix), cfg.ModelPrefix, rules) {
 		return nil, pluginabi.NewError("model_not_found", "模型已排除", 404)
 	}
@@ -110,17 +126,23 @@ func (p *Plugin) upstream(model string, payload []byte, stream bool, storageJSON
 		return nil, err
 	}
 
-	cred, err := credentialFromStorage(storageJSON, cfg)
+	cred, err := use.prepare(p, false)
 	if err != nil {
-		return nil, pluginabi.NewError("auth_error", "千问办公凭据不可用: "+err.Error(), http.StatusUnauthorized)
+		return nil, executorAuthError(err)
 	}
 	if !IsKnownModel(clean, "") && !p.isDynamicModelKnown(cred, clean) {
 		return nil, pluginabi.NewError("model_not_found", "unknown qwenwork model: "+model, http.StatusNotFound)
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		sess, err := ensureSessionFor(cred)
+		if errors.Is(err, errDeviceUnauthorized) {
+			cred, err = use.prepare(p, true)
+			if err == nil {
+				sess, err = ensureSessionFor(cred)
+			}
+		}
 		if err != nil {
-			return nil, pluginabi.NewError("auth_error", "千问办公登录态不可用: "+err.Error(), http.StatusUnauthorized)
+			return nil, executorAuthError(err)
 		}
 		base := strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
 		if base == "" {
@@ -168,7 +190,7 @@ func (p *Plugin) handleExecute(raw []byte) (result any, err error) {
 	if len(payload) == 0 {
 		payload = req.OriginalRequest
 	}
-	resp, err := p.upstream(req.Model, payload, false, req.StorageJSON)
+	resp, err := p.upstreamForAuth(req.Model, payload, false, storedUse(req.AuthID, "", req.StorageJSON, req.AuthMetadata))
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +232,7 @@ func (p *Plugin) handleExecuteStream(raw []byte) (result any, err error) {
 	if len(payload) == 0 {
 		payload = req.OriginalRequest
 	}
-	resp, err := p.upstream(req.Model, payload, true, req.StorageJSON)
+	resp, err := p.upstreamForAuth(req.Model, payload, true, storedUse(req.AuthID, "", req.StorageJSON, req.AuthMetadata))
 	if err != nil {
 		return nil, err
 	}

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginabi"
 	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginapi"
 )
 
@@ -36,6 +37,9 @@ type accountQuotaSummary struct {
 type dashboardAccount struct {
 	StatsKey         string               `json:"stats_key"`
 	LastRefresh      string               `json:"last_refresh,omitempty"`
+	RenewalAt        string               `json:"renewal_at,omitempty"`
+	RenewalError     string               `json:"renewal_error,omitempty"`
+	NeedsReauth      bool                 `json:"needs_reauth,omitempty"`
 	CanRefresh       bool                 `json:"can_refresh"`
 	CanReauthorize   bool                 `json:"can_reauthorize"`
 	CooldownUntil    string               `json:"cooldown_until,omitempty"`
@@ -185,42 +189,54 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 	account.Label = firstNonEmpty(doc.DisplayName, doc.Label, doc.Name, entry.Label, account.Name, authIndex)
 	account.AccountID = doc.AccountID
 	account.UID = doc.UID
-	account.Kind = strings.TrimSpace(doc.AuthKind)
-	if account.Kind == "" {
-		if doc.AuthDir != "" {
-			account.Kind = "local"
-		} else {
-			account.Kind = "oauth"
-		}
+	account.Kind = strings.ToLower(strings.TrimSpace(doc.AuthKind))
+	if localAccount(doc) {
+		account.Kind = "local"
+	} else if account.Kind == "" {
+		account.Kind = "oauth"
 	}
 	account.Origin = firstNonEmpty(doc.Origin, defaultOrigin)
 	account.Disabled = entry.Disabled || doc.Disabled
+	use := credentialUse{id: id, record: record}
+	var cred *credential
+	var acct accountContext
+	var wallets walletsResponse
+	if !account.Disabled {
+		cred, acct, wallets, err = use.quota(p)
+		doc = use.record.Doc
+	}
 	account.UpdatedAt = doc.UpdatedAt
 	account.ExpiresAt = doc.ExpiresAt
 	account.RefreshExpiresAt = doc.RefreshExpiresAt
 	account.TokenExpired = credentialTokenExpired(doc.ExpiresAt)
-	account.CanRefresh = officialAccount(doc) && doc.RefreshToken != "" && !credentialTokenExpired(doc.RefreshExpiresAt)
 	account.CanReauthorize = officialAccount(doc) && doc.UID != ""
-	if refreshed, err := time.Parse(time.RFC3339, doc.LastRefresh); err == nil && refreshed.After(entry.LastRefresh) {
+	if refreshed, parseErr := time.Parse(time.RFC3339, doc.LastRefresh); parseErr == nil && refreshed.After(entry.LastRefresh) {
 		account.LastRefresh = doc.LastRefresh
 	}
-
 	if account.Disabled {
 		return account
 	}
-	cred, err := credentialFromStorage(record.RawJSON, p.Config())
+	if due := renewalAt(doc, time.Now()); !due.IsZero() {
+		account.RenewalAt = due.Format(time.RFC3339)
+		account.CanRefresh = true
+	}
+	account.NeedsReauth = officialAccount(doc) && !account.CanRefresh
+	if use.warning != nil {
+		account.RenewalError = use.warning.Error()
+		var cause *pluginabi.Error
+		if errors.As(use.warning, &cause) && cause.Code == "reauth_required" {
+			account.NeedsReauth = true
+			account.CanRefresh = false
+			account.RenewalAt = ""
+		}
+	}
 	if err != nil {
-		account.Error = "凭证不可用: " + err.Error()
+		account.Error = err.Error()
 		return account
 	}
 	if defs, ok := p.cachedModelDefs(cred); ok {
 		account.Models = len(defs)
 		account.ModelsSource = "cache"
-	}
-	acct, wallets, err := fetchQuotaData(p, cred)
-	if err != nil {
-		account.Error = err.Error()
-		return account
 	}
 	account.Plan = strings.TrimSpace(acct.Data.Plan.Name)
 	now := time.Now()
@@ -347,7 +363,9 @@ func (p *Plugin) handleAccountModels(query url.Values) pluginapi.ManagementRespo
 	if !credentialIsQwenWork(record.Doc) {
 		return managementErrorResponse(http.StatusBadRequest, "该凭证不属于千问办公")
 	}
-	cred, err := credentialFromStorage(record.RawJSON, p.Config())
+	use := credentialUse{record: record}
+	cred, err := use.prepare(p, false)
+	record = use.record
 	if err != nil {
 		return managementErrorResponse(http.StatusBadGateway, "账号凭证不可用，请检查登录状态")
 	}
@@ -531,7 +549,7 @@ func (p *Plugin) handleLoginPoll(query url.Values) pluginapi.ManagementResponse 
 		record, saveErr = p.editableAccount(target)
 		if saveErr == nil {
 			fileName = record.Name
-			saveErr = p.replaceOAuth(record, doc, true)
+			saveErr = p.replaceOAuth(record, doc)
 		}
 	} else {
 		saveErr = p.hostAuthSave(fileName, normalized)

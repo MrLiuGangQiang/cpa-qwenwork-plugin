@@ -1047,7 +1047,7 @@
               <label>低额度阈值（%）<input class="text-input" name="low_credit_percent" type="number" min="1" max="100" required></label>
               <label>到期提醒（天）<input class="text-input" name="expiry_days" type="number" min="1" max="90" required></label>
             </div>
-            <p class="subtle">自动刷新只在面板打开且可见时运行。点击概览中的总额度查看每笔到期或重置时间。</p>
+            <p class="subtle">额度自动刷新只在面板打开且可见时运行。OAuth 认证由 CPA 后台自动续期，不依赖面板或额度刷新开关。点账号「详情」查看续期状态。</p>
           </section>
           <div class="section-heading"><span class="subtle" role="status" id="settingsInfo">正在读取配置…</span><button class="btn btn-primary" id="saveSettings" type="submit" disabled><span class="btn-label">保存配置</span></button></div>
         </form>
@@ -1392,13 +1392,24 @@
     }
 
     function refreshTokenUsable(account) {
+      if (account?.needs_reauth || account?.disabled || account?.kind === "local") return false;
+      if (typeof account?.can_refresh === "boolean") return account.can_refresh;
       const refresh = parseDate(account && account.refresh_expires_at);
       return Boolean(refresh && refresh.getTime() > Date.now());
     }
 
+    function renewalText(account) {
+      if (account.disabled) return "已暂停（账号已禁用）";
+      if (account.kind === "local") return "由本机客户端管理";
+      if (account.needs_reauth) return "刷新令牌不可用，请重新授权";
+      if (account.renewal_error) return account.renewal_error;
+      if (!refreshTokenUsable(account)) return "当前凭证不支持自动续期";
+      return "已启用 · 由 CPA 后台调度";
+    }
+
     function isIssueAccount(account) {
       if (!account || account.disabled) return false;
-      if (account.error || account.unavailable || Date.parse(account.cooldown_until) > Date.now() || account.failures >= 2) return true;
+      if (account.needs_reauth || account.renewal_error || account.error || account.unavailable || Date.parse(account.cooldown_until) > Date.now() || account.failures >= 2) return true;
       return Boolean(account.token_expired && !refreshTokenUsable(account));
     }
 
@@ -1416,6 +1427,7 @@
 
     function tokenExpiryText(account) {
       if (String(account.kind || "").toLowerCase() === "local") return "本机登录态（实时读取）";
+      if (account.needs_reauth || account.renewal_error) return renewalText(account);
       const expiry = parseDate(account.expires_at);
       if (account.token_expired) {
         if (refreshTokenUsable(account)) return "访问令牌已到期（自动刷新）";
@@ -2083,6 +2095,8 @@
     function evaluateAccountHealth(account) {
       if (!account) return { cls: "pulse-disabled", label: "未知", variant: "neutral" };
       if (account.disabled) return { cls: "pulse-disabled", label: "已禁用", variant: "neutral" };
+      if (account.needs_reauth) return { cls: "pulse-problem", label: "需重新授权", variant: "danger" };
+      if (account.renewal_error) return { cls: "pulse-warning", label: "续期失败", variant: "warning" };
       if (Date.parse(account.cooldown_until) > Date.now()) return { cls: "pulse-warning", label: "冷却中", variant: "warning" };
       const statusText = String(account.status || "").trim().toLowerCase();
       if (account.error || account.unavailable || /^(error|invalid|revoked|banned|failed|unavailable)$/.test(statusText)) {
@@ -2369,7 +2383,11 @@
       tool.body.append(badge(health.label, health.variant, true),
         toolLine("访问令牌到期", account.kind === "local" ? "由本机客户端管理" : untilTime(account.expires_at)),
         toolLine("刷新令牌到期", untilTime(account.refresh_expires_at)),
-        toolLine("最后刷新", localTime(account.last_refresh)));
+        toolLine("最后刷新", localTime(account.last_refresh)),
+        toolLine("自动续期", renewalText(account)));
+      if (account.renewal_at && !account.renewal_error) {
+        tool.body.appendChild(toolLine("预计续期检查", localTime(account.renewal_at)));
+      }
       if (account.cooldown_until && Date.parse(account.cooldown_until) > Date.now()) tool.body.appendChild(toolLine("冷却至", localTime(account.cooldown_until)));
       if (account.failures) tool.body.appendChild(toolLine("连续失败", account.failures));
       for (const [label, amount, time] of expiringBuckets(account)) tool.body.appendChild(toolLine(label + " · " + fmtCredits(amount), localTime(time)));

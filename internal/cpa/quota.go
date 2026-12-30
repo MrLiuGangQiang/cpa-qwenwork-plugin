@@ -3,6 +3,7 @@ package cpa
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -89,6 +90,9 @@ func fetchJSONWithContext(ctx context.Context, cred *credential, url string, out
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return errDeviceUnauthorized
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
@@ -97,6 +101,21 @@ func fetchJSONWithContext(ctx context.Context, cred *credential, url string, out
 		return err
 	}
 	return json.Unmarshal(body, out)
+}
+
+func (u *credentialUse) quota(p *Plugin) (*credential, accountContext, walletsResponse, error) {
+	cred, err := u.prepare(p, false)
+	if err != nil {
+		return nil, accountContext{}, walletsResponse{}, err
+	}
+	acct, wallets, err := fetchQuotaData(p, cred)
+	if errors.Is(err, errDeviceUnauthorized) {
+		cred, err = u.prepare(p, true)
+		if err == nil {
+			acct, wallets, err = fetchQuotaData(p, cred)
+		}
+	}
+	return cred, acct, wallets, err
 }
 
 func fetchQuotaData(p *Plugin, cred *credential) (accountContext, walletsResponse, error) {
@@ -148,14 +167,11 @@ func (p *Plugin) handleQuotaDescribe() (any, error) {
 
 func (p *Plugin) handleQuotaFetch(raw []byte) (any, error) {
 	var req pluginapi.QuotaFetchRequest
-	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &req)
+	if len(raw) > 0 && json.Unmarshal(raw, &req) != nil {
+		return nil, errors.New("无法解析额度请求")
 	}
-	cred, err := credentialFromStorage(req.StorageJSON, p.Config())
-	if err != nil {
-		return nil, fmt.Errorf("凭据不可用: %w", err)
-	}
-	acct, wallets, err := fetchQuotaData(p, cred)
+	use := storedUse(req.AuthID, req.AuthIndex, req.StorageJSON, req.Metadata)
+	cred, acct, wallets, err := use.quota(p)
 	if err != nil {
 		return nil, err
 	}

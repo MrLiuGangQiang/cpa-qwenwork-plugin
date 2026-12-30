@@ -33,7 +33,12 @@
 4. 插件用 token 调 `/api/v1/adapter/user/account-context` 取 uid 与昵称；
 5. 返回 `AuthData`，`FileName` 固定为 `qwenwork-<uid>.json`，内核落盘到 `oauth/`。
 
-`auth.refresh` 用 refresh_token 调 `/api/v1/deviceToken/refresh`，只发送 refresh_token（避免 access token 失效干扰）。
+**自动续期**（仅启用中的官方 OAuth 账号）：
+
+- 登录、解析和刷新时计算下一次检查时间，并设置 `NextRefreshAfter` 和 `Attributes.refresh_interval_seconds`。前者只限制最早刷新时间，后者使 CPA 在刷新成功、清除时间限制后仍能继续调度。到期时间保留在凭证 JSON，不再作为宿主调度元数据重复计算提前量。
+- 一般提前 10 分钟续期；接近或已过期时立即检查。新签发的短时令牌在有效期中点检查，避免循环刷新；有效期未知时按上次刷新或更新时间加 50 分钟兜底。若刷新令牌更早到期，则在其到期前尝试一次。
+- 宿主调用 `auth.refresh` 时，插件通过官方网关的 `POST /api/v1/deviceToken/refresh` 提交刷新令牌、客户端 ID 和回调地址，不带访问令牌、不跟随重定向。返回更新后的 `StorageJSON` 交给 CPA 持久化，不在回调中递归保存。
+- 请求和面板路径在使用前检查凭证。需要续期时，先定位 CPA 中可保存的原文件，换取令牌后再次读取，核对身份、启停状态和原令牌，仅合并授权字段并调用 `host.auth.save`。并发请求复用同一次换取结果，旧会话和模型缓存失效。刷新令牌缺失、过期或被拒绝时提示重新授权，不自动打开登录页。
 
 ### 3.2 本机登录态（单机导入）
 
@@ -63,7 +68,7 @@ model.for_auth
 
 ```
 executor.request
-  → credentialFromStorage(storage_json)       // OAuth 或本机
+  → credentialUse.prepare                    // OAuth 到期检查与续期，或读取本机登录态
   → POST {origin}/api/desktop-sessions        // 2h 票，按 token 缓存
   → POST {base}/v1/chat/completions
       headers: Authorization: Bearer sk-mm-…
@@ -137,9 +142,11 @@ executor.request
 
 | 场景 | 行为 |
 |---|---|
-| 票过期 | 401/403 时清缓存并重取一次 |
+| 换票或账户查询被拒绝 | 对于可续期的 OAuth 账号，401/403 时续期并重试；每次操作最多续期一次 |
+| 对话的 MaaS 票过期 | 401/403 时只清除临时票并重取一次，不直接轮换 OAuth 令牌 |
+| 提前续期遇到临时网络故障 | 访问令牌尚未到期时继续使用，过期后返回续期错误 |
 | 429 | 转交 CPA 处理并传递 Retry-After；启用插件调度时在冷却结束前不再选择该账号 |
-| 登录态缺失 | `auth_error`，提示先在客户端登录或添加账号 |
+| 刷新令牌不可用 | `reauth_required`，需手动重新授权；本机账号在客户端登录 |
 | 上游 5xx | 透传状态码与响应体前 600 字节 |
 
 ## 8. 目录
@@ -147,7 +154,8 @@ executor.request
 ```
 cmd/qwenwork-plugin/main.go   C ABI 导出（init/call/free/shutdown）
 internal/cpa/plugin.go        注册与能力声明
-internal/cpa/auth.go          OAuth 设备码、解析、刷新
+internal/cpa/auth.go          OAuth 设备码、解析
+internal/cpa/renewal.go       OAuth 续期调度、并发合并与凭证写回
 internal/cpa/token.go         DPAPI 解密、换票、缓存
 internal/cpa/model_discovery.go 动态模型发现、COSY 签名与模型缓存
 internal/cpa/executor.go      chat-completions 执行与流式

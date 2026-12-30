@@ -1,7 +1,6 @@
 package cpa
 
 import (
-	"bytes"
 	"crypto/rand"
 	"crypto/sha1"
 	"crypto/sha256"
@@ -16,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginabi"
 	"github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/pluginapi"
 )
 
@@ -140,13 +138,7 @@ func (p *Plugin) handleAuthLoginPoll(raw []byte) (any, error) {
 	if resp.StatusCode != http.StatusOK {
 		return pluginapi.AuthLoginPollResponse{Status: pluginapi.AuthLoginStatusError, Message: fmt.Sprintf("取票失败 HTTP %d: %s", resp.StatusCode, truncate(string(body), 160))}, nil
 	}
-	var out struct {
-		Token            string `json:"token"`
-		DeviceToken      string `json:"device_token"`
-		RefreshToken     string `json:"refresh_token"`
-		ExpiresAt        string `json:"expires_at"`
-		RefreshExpiresAt string `json:"refresh_token_expires_at"`
-	}
+	var out deviceTokens
 	if err := json.Unmarshal(body, &out); err != nil {
 		return pluginapi.AuthLoginPollResponse{Status: pluginapi.AuthLoginStatusError, Message: "解析取票响应失败: " + err.Error()}, nil
 	}
@@ -188,15 +180,15 @@ func (p *Plugin) handleAuthLoginPoll(raw []byte) (any, error) {
 	}
 	rawStorage, _ := json.Marshal(cred)
 	auth := pluginapi.AuthData{
-		Provider:         ProviderID,
-		ID:               accountID,
-		FileName:         accountID + ".json",
-		Label:            displayLabel,
-		StorageJSON:      rawStorage,
-		Metadata:         map[string]any{"uid": uid, "machine_id": st.machineID},
-		Attributes:       map[string]string{"auth_provider": ProviderID},
-		NextRefreshAfter: nextRefresh(out.ExpiresAt),
+		Provider:    ProviderID,
+		ID:          accountID,
+		FileName:    accountID + ".json",
+		Label:       displayLabel,
+		StorageJSON: rawStorage,
+		Metadata:    map[string]any{"uid": uid, "machine_id": st.machineID},
+		Attributes:  map[string]string{"auth_provider": ProviderID},
 	}
+	scheduleRenewal(&auth, cred, time.Now())
 	loginMu.Lock()
 	delete(logins, req.State)
 	loginMu.Unlock()
@@ -239,81 +231,18 @@ func (p *Plugin) handleAuthParse(raw []byte) (any, error) {
 		fileName = id + ".json"
 	}
 	auth := pluginapi.AuthData{
-		Provider:         ProviderID,
-		ID:               id,
-		FileName:         fileName,
-		Label:            label,
-		Prefix:           "",
-		StorageJSON:      req.RawJSON,
-		Metadata:         map[string]any{"uid": doc.UID, "auth_dir": doc.AuthDir, "auth_kind": doc.AuthKind, "note": doc.Note},
-		Attributes:       map[string]string{"auth_provider": ProviderID},
-		NextRefreshAfter: nextRefresh(doc.ExpiresAt),
+		Provider:    ProviderID,
+		ID:          id,
+		FileName:    fileName,
+		Label:       label,
+		Prefix:      "",
+		StorageJSON: req.RawJSON,
+		Metadata:    map[string]any{"uid": doc.UID, "auth_dir": doc.AuthDir, "auth_kind": doc.AuthKind, "note": doc.Note},
+		Attributes:  map[string]string{"auth_provider": ProviderID},
+		Disabled:    doc.Disabled,
 	}
+	scheduleRenewal(&auth, doc, time.Now())
 	return pluginapi.AuthParseResponse{Handled: true, Auth: auth}, nil
-}
-
-func (p *Plugin) handleAuthRefresh(raw []byte) (any, error) {
-	var req pluginapi.AuthRefreshRequest
-	if err := json.Unmarshal(raw, &req); err != nil {
-		return nil, fmt.Errorf("decode auth.refresh: %w", err)
-	}
-	var doc credentialFile
-	_ = json.Unmarshal(req.StorageJSON, &doc)
-	if doc.AuthKind != "oauth" || doc.RefreshToken == "" {
-		doc.UpdatedAt = time.Now().Format(time.RFC3339)
-		rawStorage, _ := json.Marshal(doc)
-		auth := pluginapi.AuthData{Provider: ProviderID, ID: req.AuthID, Label: firstNonEmpty(doc.Label, "千问办公"), StorageJSON: rawStorage, Metadata: map[string]any{"note": doc.Note}, Attributes: map[string]string{"auth_provider": ProviderID}, NextRefreshAfter: time.Now().Add(24 * time.Hour)}
-		return pluginapi.AuthRefreshResponse{Auth: auth, NextRefreshAfter: time.Now().Add(24 * time.Hour)}, nil
-	}
-
-	origin := strings.TrimRight(firstNonEmpty(doc.Origin, defaultOrigin), "/")
-	body, _ := json.Marshal(map[string]any{
-		"refresh_token": doc.RefreshToken,
-		"client_id":     oauthClientID,
-		"redirect_uri":  oauthRedirect,
-	})
-	httpReq, err := http.NewRequest(http.MethodPost, origin+"/api/v1/deviceToken/refresh", bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	httpReq.Header.Set("content-type", "application/json")
-	resp, err := httpClient.Do(httpReq)
-	if err != nil {
-		return nil, err
-	}
-	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, pluginabi.NewError("refresh_failed", fmt.Sprintf("刷新失败 HTTP %d: %s", resp.StatusCode, truncate(string(respBody), 200)), http.StatusBadGateway)
-	}
-	var out struct {
-		Token            string `json:"token"`
-		DeviceToken      string `json:"device_token"`
-		RefreshToken     string `json:"refresh_token"`
-		ExpiresAt        string `json:"expires_at"`
-		RefreshExpiresAt string `json:"refresh_token_expires_at"`
-	}
-	if err := json.Unmarshal(respBody, &out); err != nil {
-		return nil, fmt.Errorf("parse refresh response: %w", err)
-	}
-	token := firstNonEmpty(out.Token, out.DeviceToken)
-	if token == "" {
-		return nil, pluginabi.NewError("refresh_failed", "刷新响应缺少 token", http.StatusBadGateway)
-	}
-	if out.RefreshToken != "" {
-		doc.RefreshToken = out.RefreshToken
-	}
-	doc.Token = token
-	doc.ExpiresAt = out.ExpiresAt
-	if out.RefreshExpiresAt != "" {
-		doc.RefreshExpiresAt = out.RefreshExpiresAt
-	}
-	doc.UpdatedAt = time.Now().Format(time.RFC3339)
-	doc.LastRefresh = doc.UpdatedAt
-	rawStorage, _ := json.Marshal(doc)
-	next := nextRefresh(doc.ExpiresAt)
-	auth := pluginapi.AuthData{Provider: ProviderID, ID: req.AuthID, Label: firstNonEmpty(doc.Label, "千问办公"), StorageJSON: rawStorage, Metadata: map[string]any{"note": doc.Note}, Attributes: map[string]string{"auth_provider": ProviderID}, NextRefreshAfter: next}
-	return pluginapi.AuthRefreshResponse{Auth: auth, NextRefreshAfter: next}, nil
 }
 
 func fetchUserIdentity(token string) (uid, label string) {
@@ -342,15 +271,6 @@ func fetchUserIdentity(token string) (uid, label string) {
 		return "", ""
 	}
 	return out.Data.User.ID, firstNonEmpty(out.Data.User.Name, out.Data.User.Username)
-}
-
-func nextRefresh(expiresAt string) time.Time {
-	if t, err := time.Parse(time.RFC3339, expiresAt); err == nil {
-		if next := t.Add(-10 * time.Minute); next.After(time.Now()) {
-			return next
-		}
-	}
-	return time.Now().Add(50 * time.Minute)
 }
 
 func tokenSuffix(token string) string {
