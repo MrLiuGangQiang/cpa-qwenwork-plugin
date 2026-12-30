@@ -229,6 +229,9 @@ func (p *Plugin) auditManagement(path string, query url.Values, body []byte, res
 	var action string
 	switch path {
 	case "/dashboard":
+		if queryBool(query, "renewal_only") {
+			return
+		}
 		action = "刷新额度"
 		var summary struct {
 			Accounts []struct {

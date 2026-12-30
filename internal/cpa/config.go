@@ -16,6 +16,7 @@ type PluginConfig struct {
 	ModelExclusions     string
 	Scheduler           string
 	CooldownSeconds     int
+	AutoRenew           bool
 	QuotaRefreshMinutes int
 	LowCreditPercent    int
 	ExpiryDays          int
@@ -28,7 +29,7 @@ func DefaultAuthDir() string {
 func DefaultPluginConfig() PluginConfig {
 	return PluginConfig{
 		AuthDir: DefaultAuthDir(), ModelPrefix: "qwenwork", PublicBaseURL: "http://127.0.0.1:8317",
-		Scheduler: "builtin", CooldownSeconds: 60, LowCreditPercent: 20, ExpiryDays: 7,
+		Scheduler: "builtin", CooldownSeconds: 60, AutoRenew: true, LowCreditPercent: 20, ExpiryDays: 7,
 	}
 }
 
@@ -62,6 +63,11 @@ func ParsePluginConfig(raw []byte) PluginConfig {
 			}
 		case "cooldown_seconds":
 			cfg.CooldownSeconds = boundedNumber(v, 10, 3600, cfg.CooldownSeconds)
+		case "auto_renew":
+			value, _, _ := strings.Cut(v, "#")
+			if enabled, err := strconv.ParseBool(strings.Trim(strings.TrimSpace(value), "\"'")); err == nil {
+				cfg.AutoRenew = enabled
+			}
 		case "quota_refresh_minutes":
 			if v == "15" || v == "30" || v == "60" {
 				cfg.QuotaRefreshMinutes, _ = strconv.Atoi(v)
@@ -114,7 +120,7 @@ func (cfg PluginConfig) resolveModel(model string) string {
 func (cfg PluginConfig) panelSettings() map[string]any {
 	return map[string]any{
 		"model_prefix": cfg.ModelPrefix, "model_exclusions": cfg.ModelExclusions, "default_model": cfg.DefaultModel,
-		"account_scheduler": cfg.Scheduler, "cooldown_seconds": cfg.CooldownSeconds,
+		"account_scheduler": cfg.Scheduler, "cooldown_seconds": cfg.CooldownSeconds, "auto_renew": cfg.AutoRenew,
 		"quota_refresh_minutes": cfg.QuotaRefreshMinutes, "low_credit_percent": cfg.LowCreditPercent, "expiry_days": cfg.ExpiryDays,
 	}
 }

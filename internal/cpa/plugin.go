@@ -199,6 +199,7 @@ func (p *Plugin) handleRegister(raw []byte) (any, error) {
 				{Name: "model_exclusions", Type: pluginapi.ConfigFieldTypeString, Default: "", Description: "全局模型排除规则，逗号分隔"},
 				{Name: "account_scheduler", Type: pluginapi.ConfigFieldTypeString, Default: "builtin", Description: "调度策略：builtin / round_robin / credits"},
 				{Name: "cooldown_seconds", Type: pluginapi.ConfigFieldTypeString, Default: "60", Description: "上游未给出 Retry-After 时的 429 冷却秒数"},
+				{Name: "auto_renew", Type: pluginapi.ConfigFieldTypeBoolean, Default: true, Description: "OAuth 自动续期（后台及请求触发），关闭后仍可在账号详情手动刷新"},
 				{Name: "quota_refresh_minutes", Type: pluginapi.ConfigFieldTypeString, Default: "0", Description: "面板刷新间隔：0 / 15 / 30 / 60 分钟"},
 				{Name: "low_credit_percent", Type: pluginapi.ConfigFieldTypeString, Default: "20", Description: "低额度提醒百分比"},
 				{Name: "expiry_days", Type: pluginapi.ConfigFieldTypeString, Default: "7", Description: "到期提醒天数"},

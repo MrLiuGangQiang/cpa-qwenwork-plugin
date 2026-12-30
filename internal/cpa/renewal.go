@@ -82,7 +82,10 @@ func renewalAt(doc credentialFile, now time.Time) time.Time {
 
 // CPA's scheduler treats NextRefreshAfter as a not-before gate, not a periodic
 // refresh policy. Supply an interval as well, including after every rotation.
-func scheduleRenewal(auth *pluginapi.AuthData, doc credentialFile, now time.Time) {
+func (p *Plugin) scheduleRenewal(auth *pluginapi.AuthData, doc credentialFile, now time.Time) {
+	if !p.Config().AutoRenew {
+		return
+	}
 	due := renewalAt(doc, now)
 	if due.IsZero() {
 		return
@@ -139,7 +142,9 @@ func (p *Plugin) handleAuthRefresh(raw []byte) (any, error) {
 	if req.Attributes["refresh_interval_seconds"] != "" {
 		auth.Attributes["refresh_interval_seconds"] = "0"
 	}
-	if auth.Disabled || localAccount(doc) {
+	// A runtime config change can leave an old host callback queued. Suppress
+	// that callback as well as new schedules, without disabling manual refresh.
+	if auth.Disabled || localAccount(doc) || !p.Config().AutoRenew {
 		return pluginapi.AuthRefreshResponse{Auth: auth}, nil
 	}
 	next, err := p.rotateGrant(doc)
@@ -152,7 +157,7 @@ func (p *Plugin) handleAuthRefresh(raw []byte) (any, error) {
 		return nil, pluginabi.NewError("refresh_failed", "无法更新千问办公凭证", 500)
 	}
 	auth.StorageJSON = storage
-	scheduleRenewal(&auth, next, time.Now())
+	p.scheduleRenewal(&auth, next, time.Now())
 	p.history.audit("认证续期", req.AuthID, 200)
 	return pluginapi.AuthRefreshResponse{Auth: auth, NextRefreshAfter: auth.NextRefreshAfter}, nil
 }
@@ -185,6 +190,22 @@ func signInRequired() *pluginabi.Error {
 	return pluginabi.NewError("reauth_required", "千问办公刷新令牌不可用或已失效，请重新授权", http.StatusUnauthorized)
 }
 
+func renewalKey(doc credentialFile) [32]byte {
+	return sha256.Sum256([]byte(doc.Token + "\x00" + doc.RefreshToken))
+}
+
+// Inspect only completed exchanges, without consuming a grant or waiting for
+// an in-flight request. Changing the token pair naturally clears old failures.
+func (g *renewalGroup) recentFailure(doc credentialFile, now time.Time) error {
+	key := renewalKey(doc)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if c := g.calls[key]; c != nil && now.Before(c.until) && c.err != nil {
+		return c.err
+	}
+	return nil
+}
+
 func (p *Plugin) rotateGrant(doc credentialFile) (credentialFile, *pluginabi.Error) {
 	now := time.Now()
 	if !canRenew(doc, now) {
@@ -193,7 +214,7 @@ func (p *Plugin) rotateGrant(doc credentialFile) (credentialFile, *pluginabi.Err
 	if p.ctx.Err() != nil {
 		return doc, pluginabi.NewError("refresh_failed", "插件正在关闭", 503)
 	}
-	key := sha256.Sum256([]byte(doc.Token + "\x00" + doc.RefreshToken))
+	key := renewalKey(doc)
 	g := &p.renewals
 	g.mu.Lock()
 	if g.calls == nil {
@@ -406,6 +427,16 @@ func (u *credentialUse) prepare(p *Plugin, rejected bool) (*credential, error) {
 	if due.IsZero() && officialAccount(doc) && (rejected || strings.TrimSpace(doc.Token) == "" || credentialTokenExpired(doc.ExpiresAt)) {
 		return nil, signInRequired()
 	}
+	cfg := p.Config()
+	if !cfg.AutoRenew {
+		if !due.IsZero() && (rejected || strings.TrimSpace(doc.Token) == "" || credentialTokenExpired(doc.ExpiresAt)) {
+			return nil, pluginabi.NewError("manual_refresh_required", "自动续期已关闭，请在账号详情中手动刷新令牌", http.StatusUnauthorized)
+		}
+		if rejected {
+			return nil, errDeviceUnauthorized
+		}
+		return credentialFromFile(doc, cfg)
+	}
 	if rejected && (u.attempted || due.IsZero()) {
 		// If an early refresh failed and the gateway rejects the old token too,
 		// keep the actual cause (e.g. an outage), not a misleading terminal 401.
@@ -427,5 +458,5 @@ func (u *credentialUse) prepare(p *Plugin, rejected bool) (*credential, error) {
 			}
 		}
 	}
-	return credentialFromFile(u.record.Doc, p.Config())
+	return credentialFromFile(u.record.Doc, cfg)
 }

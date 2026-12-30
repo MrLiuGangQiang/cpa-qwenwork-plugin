@@ -439,7 +439,7 @@ func TestDashboardObservationAndQuotaRefreshShareHistory(t *testing.T) {
 		}
 	})
 	entry := host.entries[0]
-	initial := p.buildDashboardAccount(entry)
+	initial := p.buildDashboardAccount(entry, false)
 	if initial.Quota == nil || *initial.Quota.CreditRemaining != 100 || initial.StatsKey != statsKey(entry.ID) {
 		t.Fatalf("invalid initial balance: %+v", initial.Quota)
 	}
@@ -448,7 +448,7 @@ func TestDashboardObservationAndQuotaRefreshShareHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	n = 10
-	last := p.buildDashboardAccount(entry)
+	last := p.buildDashboardAccount(entry, false)
 	if *last.Quota.CreditTotal != 100 {
 		t.Fatalf("lost observed peak: %+v", last.Quota)
 	}

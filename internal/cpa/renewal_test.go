@@ -19,6 +19,8 @@ import (
 )
 
 func TestRenewalSchedule(t *testing.T) {
+	p := NewPlugin(nil)
+	defer p.cancel()
 	now := time.Date(2026, 12, 30, 10, 0, 0, 0, time.UTC)
 	at := func(d time.Duration) string { return now.Add(d).Format(time.RFC3339) }
 	for _, tc := range []struct {
@@ -39,7 +41,7 @@ func TestRenewalSchedule(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := credentialFile{Type: ProviderID, Token: "device", RefreshToken: "grant", ExpiresAt: tc.expiry, LastRefresh: tc.last, RefreshExpiresAt: tc.grant}
 			var auth pluginapi.AuthData
-			scheduleRenewal(&auth, doc, now)
+			p.scheduleRenewal(&auth, doc, now)
 			if !auth.NextRefreshAfter.Equal(now.Add(tc.wait)) || auth.Attributes["refresh_interval_seconds"] != strconv.Itoa(max(1, int(tc.wait/time.Second))) {
 				t.Fatalf("unexpected schedule: %s, %v", auth.NextRefreshAfter, auth.Attributes)
 			}
@@ -353,7 +355,7 @@ func TestRenewalDashboardStatus(t *testing.T) {
 				return 500, ""
 			})
 			for range 2 {
-				account := p.buildDashboardAccount(host.entries[0])
+				account := p.buildDashboardAccount(host.entries[0], false)
 				if account.NeedsReauth != tc.reauth || account.CanRefresh == tc.reauth || (account.Error == "") != tc.usable || (account.Plan == "test") != tc.usable || (account.RenewalError != "") != (tc.status >= 400) {
 					t.Fatalf("bad renewal state: %+v", account)
 				}
@@ -477,5 +479,130 @@ func TestRenewalInvalidResponseAndCancellation(t *testing.T) {
 	use := storedUse("private-id", "private-idx", host.docs["private-idx"], nil)
 	if _, err := use.prepare(p, true); err == nil || host.saveCount != 0 {
 		t.Fatal("did not respect cancellation")
+	}
+}
+
+func TestAutoRenewGlobalSwitch(t *testing.T) {
+	p, host := setupPanelAccount(t)
+	if !p.Config().AutoRenew || !ParsePluginConfig([]byte("quota_refresh_minutes: 0")).AutoRenew {
+		t.Fatal("automatic renewal must default to on even if quota polling is off")
+	}
+	reconfigure := func(value string) {
+		t.Helper()
+		payload := map[string][]byte{"config_yaml": []byte("auto_renew: " + value + "\nquota_refresh_minutes: 15\n")}
+		res, err := p.HandleMethod(pluginabi.MethodPluginReconfigure, marshalQwenWorkTest(t, payload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range res.(rpcRegistration).Metadata.ConfigFields {
+			if field.Name == "auto_renew" && field.Type == pluginapi.ConfigFieldTypeBoolean && field.Default == true {
+				return
+			}
+		}
+		t.Fatal("auto_renew must be advertised as a boolean")
+	}
+	reconfigure("false # off")
+	if cfg := p.Config(); cfg.AutoRenew || cfg.panelSettings()["auto_renew"] != false || cfg.QuotaRefreshMinutes != 15 || ParsePluginConfig([]byte(`auto_renew: "false"`)).AutoRenew {
+		t.Fatal("renewal setting was not applied independently of quota polling")
+	}
+	var exchanges, queries int
+	useMockClient(t, func(req *http.Request) (int, string) {
+		switch req.URL.Path {
+		case "/api/v1/deviceToken/refresh":
+			exchanges++
+			return 200, fmt.Sprintf(`{"token":"access-%d","refresh_token":"grant-%d","expires_at":%q}`, exchanges, exchanges, time.Now().Add(time.Hour).Format(time.RFC3339))
+		case "/api/v1/adapter/user/account-context":
+			queries++
+			return 401, "denied"
+		default:
+			t.Fatalf("unexpected request: %s", req.URL.Path)
+			return 500, ""
+		}
+	})
+	parse := func(raw []byte) pluginapi.AuthData {
+		t.Helper()
+		res, err := p.handleAuthParse(marshalQwenWorkTest(t, pluginapi.AuthParseRequest{RawJSON: raw}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.(pluginapi.AuthParseResponse).Auth
+	}
+	near := patchRenewalTestAccount(t, host, map[string]any{"expires_at": time.Now().Add(5 * time.Minute).Format(time.RFC3339)})
+	if a := parse(near); !a.NextRefreshAfter.IsZero() || a.Attributes["refresh_interval_seconds"] != "" {
+		t.Fatal("scheduled while disabled")
+	}
+	// A job may already have been queued before the host reloaded the setting.
+	res, err := p.handleAuthRefresh(marshalQwenWorkTest(t, pluginapi.AuthRefreshRequest{StorageJSON: near, Attributes: map[string]string{"refresh_interval_seconds": "900"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := res.(pluginapi.AuthRefreshResponse)
+	if stale.Auth.Disabled || !stale.NextRefreshAfter.IsZero() || stale.Auth.Attributes["refresh_interval_seconds"] != "0" || !bytes.Equal(stale.Auth.StorageJSON, near) {
+		t.Fatal("queued callback modified or rescheduled the credential")
+	}
+	use := storedUse("private-id", "private-idx", near, nil)
+	cred, err := use.prepare(p, false)
+	if err != nil || cred.token != "private-token" {
+		t.Fatal("valid access should remain usable")
+	}
+	_, _, _, err = use.quota(p)
+	var detail *pluginabi.Error
+	if !errors.As(err, &detail) || detail.Code != "manual_refresh_required" || queries != 1 || use.attempted {
+		t.Fatal("unexpected retry of rejected grant while off")
+	}
+	past := "2000-01-01T00:00:00Z"
+	patchRenewalTestAccount(t, host, map[string]any{"expires_at": past})
+	a := p.buildDashboardAccount(host.entries[0], false)
+	if !a.CanRefresh || a.NeedsReauth || a.RenewalAt != "" || !a.TokenExpired || !strings.Contains(a.Error, "手动刷新") || exchanges != 0 || queries != 1 || host.saveCount != 0 {
+		t.Fatalf("incorrect paused state: %+v", a)
+	}
+	manual := managementCall(t, p, "POST", managementBasePath+"/account/refresh", nil, []byte(`{"auth_index":"private-idx"}`))
+	if manual.StatusCode != 200 || exchanges != 1 || host.saveCount != 1 {
+		t.Fatal("manual refresh blocked by switch")
+	}
+	reconfigure("true")
+	expired := patchRenewalTestAccount(t, host, map[string]any{"expires_at": past})
+	if a := parse(expired); a.NextRefreshAfter.IsZero() || a.Attributes["refresh_interval_seconds"] == "" {
+		t.Fatal("automatic scheduling did not resume")
+	}
+	use = storedUse("private-id", "private-idx", expired, nil)
+	if cred, err := use.prepare(p, false); err != nil || cred.token != "access-2" || exchanges != 2 || host.saveCount != 2 {
+		t.Fatal("proactive renewal did not resume")
+	}
+}
+
+func TestRenewalOnlyDashboardDoesNotFetchQuotaOrRefresh(t *testing.T) {
+	p, host := setupPanelAccount(t)
+	raw := patchRenewalTestAccount(t, host, map[string]any{"expires_at": "2000-01-01T00:00:00Z"})
+	var requests atomic.Int32
+	useMockClient(t, func(req *http.Request) (int, string) { requests.Add(1); return 503, "private-error-body" })
+	read := func() dashboardAccount {
+		t.Helper()
+		response := managementCall(t, p, http.MethodGet, managementBasePath+"/dashboard?renewal_only=1", nil, nil)
+		var data dashboardResponse
+		if response.StatusCode != 200 || json.Unmarshal(response.Body, &data) != nil || len(data.Accounts) != 1 || data.Settings["auto_renew"] != true || data.ServerTime == "" {
+			t.Fatal("missing renewal snapshot")
+		}
+		for _, s := range []string{"private-token", "private-refresh", "private-error-body"} {
+			if bytes.Contains(response.Body, []byte(s)) {
+				t.Fatal("exposed secret")
+			}
+		}
+		return data.Accounts[0]
+	}
+	a := read()
+	if !a.TokenExpired || !a.CanRefresh || a.RenewalAt == "" || a.Quota != nil || requests.Load() != 0 || host.saveCount != 0 || len(p.history.data.Events) != 0 {
+		t.Fatal("countdown read had side effects")
+	}
+	_, err := p.handleAuthRefresh(marshalQwenWorkTest(t, pluginapi.AuthRefreshRequest{StorageJSON: raw}))
+	if err == nil {
+		t.Fatal("expected simulated background failure")
+	}
+	if a = read(); a.RenewalError == "" || a.NeedsReauth || requests.Load() != 1 {
+		t.Fatal("background failure missing from read-only result")
+	}
+	patchRenewalTestAccount(t, host, map[string]any{"expires_at": time.Now().Add(time.Hour).Format(time.RFC3339), "token": "replacement"})
+	if a = read(); a.RenewalError != "" || a.TokenExpired || requests.Load() != 1 || host.saveCount != 0 || len(p.history.data.Events) != 1 {
+		t.Fatal("stale failure or unexpected activity on read-only dashboard")
 	}
 }

@@ -31,6 +31,8 @@ type ConfigFieldType string
 const (
 	// ConfigFieldTypeString describes a string configuration value.
 	ConfigFieldTypeString ConfigFieldType = "string"
+	// ConfigFieldTypeBoolean describes a boolean configuration value.
+	ConfigFieldTypeBoolean ConfigFieldType = "boolean"
 )
 
 // ConfigField describes a plugin-owned configuration field for management clients.

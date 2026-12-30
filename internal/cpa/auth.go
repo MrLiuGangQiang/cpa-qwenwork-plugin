@@ -188,7 +188,7 @@ func (p *Plugin) handleAuthLoginPoll(raw []byte) (any, error) {
 		Metadata:    map[string]any{"uid": uid, "machine_id": st.machineID},
 		Attributes:  map[string]string{"auth_provider": ProviderID},
 	}
-	scheduleRenewal(&auth, cred, time.Now())
+	p.scheduleRenewal(&auth, cred, time.Now())
 	loginMu.Lock()
 	delete(logins, req.State)
 	loginMu.Unlock()
@@ -241,7 +241,7 @@ func (p *Plugin) handleAuthParse(raw []byte) (any, error) {
 		Attributes:  map[string]string{"auth_provider": ProviderID},
 		Disabled:    doc.Disabled,
 	}
-	scheduleRenewal(&auth, doc, time.Now())
+	p.scheduleRenewal(&auth, doc, time.Now())
 	return pluginapi.AuthParseResponse{Handled: true, Auth: auth}, nil
 }
 

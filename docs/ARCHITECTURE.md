@@ -35,6 +35,7 @@
 
 **自动续期**（仅启用中的官方 OAuth 账号）：
 
+- 全局开关 `auto_renew` 默认开启。面板单独 PATCH 这个布尔字段并回读运行时设置。关闭时不再注册续期计划，忽略已排队的宿主刷新回调，不执行请求前续期及认证失败后的续期重试。面板手动刷新、重新授权与 MaaS 临时票管理继续可用。
 - 登录、解析和刷新时计算下一次检查时间，并设置 `NextRefreshAfter` 和 `Attributes.refresh_interval_seconds`。前者只限制最早刷新时间，后者使 CPA 在刷新成功、清除时间限制后仍能继续调度。到期时间保留在凭证 JSON，不再作为宿主调度元数据重复计算提前量。
 - 一般提前 10 分钟续期；接近或已过期时立即检查。新签发的短时令牌在有效期中点检查，避免循环刷新；有效期未知时按上次刷新或更新时间加 50 分钟兜底。若刷新令牌更早到期，则在其到期前尝试一次。
 - 宿主调用 `auth.refresh` 时，插件通过官方网关的 `POST /api/v1/deviceToken/refresh` 提交刷新令牌、客户端 ID 和回调地址，不带访问令牌、不跟随重定向。返回更新后的 `StorageJSON` 交给 CPA 持久化，不在回调中递归保存。
@@ -109,7 +110,7 @@ executor.request
 | 路由 | 行为 |
 |---|---|
 | `GET /v0/management/cpa-qwenwork/api/state` | 兼容旧版的摘要状态接口 |
-| `GET /v0/management/plugins/cpa-qwenwork/dashboard` | 通过 `host.auth.list/get` 读取千问办公凭证，按账号并发查询额度与模型缓存 |
+| `GET /v0/management/plugins/cpa-qwenwork/dashboard` | 通过 `host.auth.list/get` 读取千问办公凭证，按账号并发查询额度与模型缓存。`renewal_only=1` 只读 CPA 凭证状态及近期续期错误，不触发上游请求或记录额度刷新日志 |
 | `GET /v0/management/plugins/cpa-qwenwork/models` | 按账号返回动态模型目录；`refresh=1` 清缓存后重新发现 |
 | `POST /v0/management/plugins/cpa-qwenwork/account/disabled` | 修改凭证 JSON 的 `disabled` 字段，经 `host.auth.save` 落盘 |
 | `POST /v0/management/plugins/cpa-qwenwork/login/start` | 发起 OAuth 设备码登录 |
@@ -133,6 +134,8 @@ executor.request
 - 启停账号、登录保存与批量导入通过互斥锁串行化，避免并发写同一凭证目录。
 
 ### 6.4 调度、统计与诊断
+
+- 卡片与列表共用续期状态。倒计时以 `server_time` 校正时差，在账号页可见时按秒更新。到期或临时失败后，面板合并读取 `dashboard?renewal_only=1`（最多每 30 秒一次），只更新授权相关字段，不覆盖额度、模型和已选账号。
 
 - 调度仅在配置 `account_scheduler: round_robin` 或 `credits` 时声明 `scheduler` 能力。`scheduler.pick` 不请求上游、不访问账号文件，只读取 CPA 候选和内存中的健康状态。非千问办公或混合提供商候选不接管；没有合格候选时返回拒绝原因，有冷却时返回最短等待秒数。失败降权限定同优先级，成功清除失败次数。冷却和最近 1 小时的额度状态不落盘。
 - 执行器在非流式返回或流式终止时统一记账，流式连接前失败也计入。`quota.fetch` 和 `dashboard` 共用余额观察逻辑。按北京时间保留 30 天的账号和模型聚合计数与每日最后余额，余额下降仅用于估算，不能归因到某次请求。统计、审计在插件注册时加载，定时合并写入临时文件再原子替换。审计只存固定动作、时间、脱敏标识及结果，不存请求正文和响应载荷。

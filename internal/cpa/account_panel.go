@@ -117,6 +117,9 @@ func (p *Plugin) buildDashboard(query url.Values) (dashboardResponse, error) {
 		}
 	}
 
+	// The panel syncs the renewal countdown from local CPA state only. It
+	// must not turn a countdown tick into a quota request or a token exchange.
+	renewalOnly := queryBool(query, "renewal_only")
 	accounts := make([]dashboardAccount, len(entries))
 	sem := make(chan struct{}, 4)
 	var wg sync.WaitGroup
@@ -126,7 +129,7 @@ func (p *Plugin) buildDashboard(query url.Values) (dashboardResponse, error) {
 		go func(index int, entry pluginapi.HostAuthFileEntry) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			accounts[index] = p.buildDashboardAccount(entry)
+			accounts[index] = p.buildDashboardAccount(entry, renewalOnly)
 		}(index, entry)
 	}
 	wg.Wait()
@@ -154,7 +157,7 @@ func (p *Plugin) handleDashboard(query url.Values) pluginapi.ManagementResponse 
 	return managementJSONResponse(http.StatusOK, response)
 }
 
-func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashboardAccount {
+func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry, renewalOnly bool) dashboardAccount {
 	authIndex := firstNonEmpty(entry.AuthIndex, entry.ID)
 	id := firstNonEmpty(entry.ID, authIndex)
 	account := dashboardAccount{
@@ -201,7 +204,7 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 	var cred *credential
 	var acct accountContext
 	var wallets walletsResponse
-	if !account.Disabled {
+	if !account.Disabled && !renewalOnly {
 		cred, acct, wallets, err = use.quota(p)
 		doc = use.record.Doc
 	}
@@ -216,9 +219,15 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 	if account.Disabled {
 		return account
 	}
-	if due := renewalAt(doc, time.Now()); !due.IsZero() {
-		account.RenewalAt = due.Format(time.RFC3339)
-		account.CanRefresh = true
+	checkedAt := time.Now()
+	account.CanRefresh = canRenew(doc, checkedAt) // Manual refresh does not require auto-renewal.
+	if account.CanRefresh {
+		if p.Config().AutoRenew {
+			account.RenewalAt = renewalAt(doc, checkedAt).Format(time.RFC3339)
+		}
+		if use.warning == nil {
+			use.warning = p.renewals.recentFailure(doc, checkedAt)
+		}
 	}
 	account.NeedsReauth = officialAccount(doc) && !account.CanRefresh
 	if use.warning != nil {
@@ -232,6 +241,9 @@ func (p *Plugin) buildDashboardAccount(entry pluginapi.HostAuthFileEntry) dashbo
 	}
 	if err != nil {
 		account.Error = err.Error()
+		return account
+	}
+	if renewalOnly {
 		return account
 	}
 	if defs, ok := p.cachedModelDefs(cred); ok {
