@@ -68,7 +68,7 @@ CPA 请求
 1. 从 [Releases](https://github.com/MrLiuGangQiang/cpa-qwenwork-plugin/releases) 下载对应平台的压缩包，例如：
 
 ```text
-cpa-qwenwork_0.4.0_linux_amd64.zip
+cpa-qwenwork_0.4.1_linux_amd64.zip
 ```
 
 2. 解压得到平台动态库：
@@ -86,7 +86,7 @@ cpa-qwenwork_0.4.0_linux_amd64.zip
 例如 Linux amd64：
 
 ```text
-<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.4.0.so
+<CPA 数据目录>/plugins/linux/amd64/cpa-qwenwork-v0.4.1.so
 ```
 
 4. 在 `config.yaml` 启用：
@@ -268,17 +268,17 @@ node --test internal/cpa/assets/panel.test.cjs
 ```bash
 # Linux
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.4.0" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.4.1" \
   -o bin/cpa-qwenwork.so ./cmd/qwenwork-plugin
 
 # macOS
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.4.0" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.4.1" \
   -o bin/cpa-qwenwork.dylib ./cmd/qwenwork-plugin
 
 # Windows
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.4.0" \
+  -ldflags "-s -w -X github.com/MrLiuGangQiang/cpa-qwenwork-plugin/internal/cpa.Version=0.4.1" \
   -o bin/cpa-qwenwork.dll ./cmd/qwenwork-plugin
 ```
 
