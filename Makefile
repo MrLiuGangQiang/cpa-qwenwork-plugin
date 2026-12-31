@@ -1,5 +1,5 @@
 PLUGIN_ID := cpa-qwenwork
-VERSION ?= 0.4.2
+VERSION ?= 0.4.3
 LOCAL_GOOS := $(shell go env GOOS)
 
 ifeq ($(LOCAL_GOOS),windows)

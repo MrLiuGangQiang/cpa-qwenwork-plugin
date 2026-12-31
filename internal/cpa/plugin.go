@@ -13,7 +13,7 @@ import (
 
 const ProviderID = "qwenwork"
 
-var Version = "0.4.2"
+var Version = "0.4.3"
 
 type HostCallFunc func(method string, payload []byte) ([]byte, error)
 
