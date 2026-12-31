@@ -261,6 +261,22 @@ test('countdown uses CPA time, coalesces due checks and does not replace account
   assert.equal(ui.state.accounts[0].renewal_at,'newer');
 });
 
+test('renewal thumb stays inside its own track, separate from the remember-key switch', () => {
+  const button = html.match(/<button[^>]*id="autoRenewSwitch"[^>]*>([\s\S]*?)<\/button>/)[1];
+  assert.doesNotMatch(button, /class="switch-track"/);
+  assert.match(button, /<span>自动续期<\/span>\s*<span class="renewal-track" aria-hidden="true">/);
+  const track = html.match(/\.renewal-track\s*\{([^}]+)\}/)[1];
+  const thumb = html.match(/\.renewal-track::after\s*\{([^}]+)\}/)[1];
+  assert.match(track, /display:\s*inline-flex/);
+  assert.doesNotMatch(thumb, /position:\s*(absolute|fixed)/);
+  const px = (css, name) => Number(css.split(name + ':')[1].split('px')[0]);
+  const travel = Number(html.match(/\.renewal-switch\[aria-checked="true"\] \.renewal-track::after\s*\{\s*transform:\s*translateX\((\d+)px\)/)[1]);
+  const inset = px(track, 'padding');
+  assert.ok(inset > 0 && travel > 0);
+  assert.equal(px(thumb, 'height') + 2 * inset, px(track, 'height'));
+  assert.equal(px(thumb, 'width') + travel + 2 * inset, px(track, 'width'));
+});
+
 test('global switch waits for CPA, patches only auto_renew and preserves state if save fails', async () => {
   const ui = panel(), button = mockNode('button');
   ui.document.getElementById = id => id === 'autoRenewSwitch' ? button : null;

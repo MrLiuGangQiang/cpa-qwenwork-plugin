@@ -476,10 +476,31 @@
     .segment.active .segment-count { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
     .check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; user-select: none; white-space: nowrap; }
     .toolbar-check { height: 32px; padding: 0 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease; }
-    .renewal-switch .switch-track { width: 28px; height: 16px; border-radius: 9px; background: var(--text-4); padding: 2px; transition: background-color .16s ease; }
-    .renewal-switch .switch-track::after { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: white; box-shadow: var(--shadow-xs); transition: transform .16s ease; }
-    .renewal-switch[aria-checked="true"] .switch-track { background: var(--success); }
-    .renewal-switch[aria-checked="true"] .switch-track::after { transform: translateX(12px); }
+    .renewal-switch { flex: none; gap: 8px; }
+    .renewal-track {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      width: 28px;
+      height: 16px;
+      padding: 2px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--text-4);
+      transition: background-color 160ms ease;
+    }
+    .renewal-track::after {
+      content: "";
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+      transition: transform 160ms var(--ease);
+    }
+    .renewal-switch[aria-checked="true"] .renewal-track { background: var(--success); }
+    .renewal-switch[aria-checked="true"] .renewal-track::after { transform: translateX(12px); }
     .toolbar-check:hover { border-color: var(--border-strong); color: var(--text); }
     input[type="checkbox"].checkbox { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--surface); display: inline-grid; place-content: center; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; flex: 0 0 auto; }
     input[type="checkbox"].checkbox::before { content: ""; width: 8px; height: 4.5px; border-left: 2px solid var(--bg); border-bottom: 2px solid var(--bg); transform: rotate(-45deg) scale(0); transform-origin: center; margin-top: -2px; transition: transform 120ms var(--ease); }
@@ -974,7 +995,7 @@
         </div>
         <div class="workbench-right">
           <button type="button" id="autoRenewSwitch" class="btn btn-secondary btn-sm renewal-switch" role="switch" aria-checked="true" aria-label="全局自动续期" title="读取 OAuth 自动续期设置中" disabled>
-            <span>自动续期</span><span class="switch-track" aria-hidden="true"></span>
+            <span>自动续期</span><span class="renewal-track" aria-hidden="true"></span>
           </button>
           <div class="segmented" id="viewSegmented" role="group" aria-label="账号展示方式">
             <button type="button" class="segment active" data-view="card" aria-pressed="true">卡片</button>
